@@ -9,17 +9,19 @@ This project enables **stateless block validation** to run, verifying Ethereum b
 ```
 zisk-eth-client/
 ├── bin/
-│   ├── guests/                          # zkVM guest programs
-│   │   ├── stateless-validator-reth/    # Reth-based stateless validator
-│   │   └── stateless-validator-ethrex/  # Ethrex-based stateless validator
+│   ├── guests/                          # zkVM guest programs (committed ELFs under elf/)
+│   │   ├── stateless-validator-reth/
+│   │   ├── stateless-validator-ethrex/
+│   │   └── stateless-validator-ziskethone/
 │   ├── host/                            # Benchmark runner for guest programs
-│   │                                    # (also hosts the shared input/hints libraries)
 │   ├── input-gen/                       # Thin wrapper around `host::input_gen`
 │   └── hints-gen/                       # Thin wrapper around `host::hints_gen`
-└── crates/
-    ├── guest-reth/                      # Core validation library for reth
-    ├── guest-ethrex/                    # Core validation library for ethrex
-    └── input/                           # RPC fetching + `ExecutionClient` abstraction
+├── crates/
+│   ├── clients/<client>/{guest,input}/  # Per-client validation library and input generation
+│   ├── common/                          # Client-agnostic code (`input-core`, `guest-common`)
+│   └── input/                           # Aggregator over the per-client input crates
+├── tools/                               # Offline input transcoders (see Tools)
+└── third_party/ziskethone                # C++ (evmone) guest, git submodule
 ```
 
 The `input-gen` and `hints-gen` binaries are thin wrappers over library
@@ -63,10 +65,8 @@ cd bin/guests/stateless-validator-reth
 cargo-zisk build --release
 ```
 
-The ELF binary will be located at:
-```
-target/riscv64ima-zisk-zkvm-elf/release/zec-reth
-```
+The ELF binary will be located at `target/elf/riscv64ima-zisk-zkvm-elf/release/zec-reth`.
+The committed copy the host embeds is `elf/zec-reth.elf`; replace it after a rebuild.
 
 ### Execute the Program in ZisK
 
@@ -76,10 +76,19 @@ Run the block validation:
 
 ```bash
 cd bin/guests/stateless-validator-reth
-ziskemu -e target/riscv64ima-zisk-zkvm-elf/release/zec-reth \
-        -i inputs/<input_file>.bin
+ziskemu -e elf/zec-reth.elf -i inputs/<input_file>.bin
 ```
 You can also generate your own inputs using the `input-gen` tool.
+
+### Input Format
+
+The reth guest consumes the [execution-specs](https://github.com/ethereum/execution-specs)
+stateless input (tests-zkevm v21.0.7): `schema_id || SSZ(StatelessInput)` as a
+single ZisK stdin frame, and writes the 43-byte SSZ `StatelessValidationResult`.
+EEST stateless fixtures are therefore run verbatim. A `<name>.output` sidecar
+next to an input holds the expected result; the host checks it when present.
+The schema fork is derived from the chain id and the block timestamp, so the
+guest needs no chain config.
 
 ### Generate an Input File
 
@@ -152,6 +161,22 @@ Generates serialized `.bin` inputs from RPC or EEST fixtures (`reth` and `ethrex
 ### hints-gen
 
 Runs the guest **natively** on existing `.bin` inputs to capture per-block hints for the ZisK prover. Requires `RUSTFLAGS="--cfg zisk_hints"`. Full options and examples: see [bin/hints-gen/README.md](bin/hints-gen/README.md).
+
+## Tools
+
+Offline transcoders between the clients' input formats, under `tools/`. They
+exist because `debug_executionWitness` needs an archive node, so an input
+already captured for one client is the only way to get the same block for
+another.
+
+| Tool | From → To | Needs |
+|---|---|---|
+| `reth-to-ethrex` | reth stateless input → ethrex input | nothing |
+| `reth-to-ziskethone` | reth stateless input → ziskethone ZEG0 input | nothing (re-executes the block with reth to learn the accessed keys) |
+| `ziskethone-to-reth` | ziskethone ZEG0 input → reth stateless input | `eth_getBlockByNumber` from any full node (the block header) |
+| `migrate-reth-input` | pre-stateless reth input (bincode) → reth stateless input | nothing; one-shot, delete when no legacy inputs remain |
+
+Each takes a file or a directory and `-o <output_dir>`; `--help` lists the rest.
 
 ## Using a Local ZisK Build
 
