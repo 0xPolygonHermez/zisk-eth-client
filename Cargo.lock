@@ -583,7 +583,10 @@ dependencies = [
  "alloy-eips",
  "alloy-primitives",
  "alloy-rlp",
+ "alloy-serde",
  "derive_more 2.1.1",
+ "rand 0.8.8",
+ "serde",
  "strum",
 ]
 
@@ -4305,6 +4308,7 @@ dependencies = [
  "alloy-rlp",
  "alloy-rpc-client",
  "alloy-rpc-types-debug",
+ "alloy-rpc-types-engine",
  "alloy-rpc-types-eth",
  "alloy-transport-http",
  "anyhow",
@@ -4315,6 +4319,7 @@ dependencies = [
  "reth-chainspec",
  "reth-ethereum-primitives",
  "reth-evm-ethereum",
+ "serde_json",
  "stateless",
  "stateless-validator-common",
  "tracing",
@@ -7113,6 +7118,49 @@ dependencies = [
  "reth-static-file-types",
  "revm",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "reth-to-ethrex"
+version = "0.14.0"
+dependencies = [
+ "alloy-rlp",
+ "anyhow",
+ "clap",
+ "ethrex-common",
+ "ethrex-config",
+ "ethrex-rlp",
+ "guest-ethrex",
+ "input-core",
+ "input-reth",
+ "stateless-validator-common",
+ "zisk-sdk",
+]
+
+[[package]]
+name = "reth-to-ziskethone"
+version = "0.14.0"
+dependencies = [
+ "alloy-consensus",
+ "alloy-eips",
+ "alloy-primitives",
+ "alloy-rlp",
+ "anyhow",
+ "clap",
+ "input-core",
+ "input-reth",
+ "reth-chainspec",
+ "reth-ethereum-primitives",
+ "reth-evm",
+ "reth-evm-ethereum",
+ "revm",
+ "rust-input-gen",
+ "stateless",
+ "stateless-validator-common",
+ "tracing",
+ "tracing-subscriber",
+ "tries",
+ "zisk-sdk",
 ]
 
 [[package]]

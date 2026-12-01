@@ -4,8 +4,8 @@ description = "Transcode ziskethone ZEG0 inputs back into reth stateless-validat
 version.workspace = true
 edition.workspace = true
 
-# A workspace member (unlike tools/reth-to-ziskethone, which is detached): this
-# tool produces stateless inputs through input-reth.
+# A workspace member: this tool produces stateless inputs through input-reth
+# (tools/reth-to-ziskethone decodes them the other way, also through input-reth).
 
 [dependencies]
 input-core.workspace = true

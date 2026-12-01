@@ -6,25 +6,30 @@ edition.workspace = true
 publish = false
 
 # A workspace member: it validates and re-executes the block with reth to learn
-# which accounts and slots it accesses, so it needs the workspace's reth crates.
+# which accounts and slots it accesses, so it needs the workspace's reth crates
+# (at the rev stateless pins).
 
 [dependencies]
+input-core.workspace = true
 input-reth.workspace = true
 rust-input-gen.workspace = true
 zisk-sdk.workspace = true
-stateless-reth.workspace = true
-stateless-reth-tries.workspace = true
+stateless.workspace = true
+stateless-tries.workspace = true
+stateless-validator-common = { workspace = true, features = ["std"] }
 
 alloy-consensus.workspace = true
 alloy-eips.workspace = true
 alloy-primitives.workspace = true
 alloy-rlp.workspace = true
 
+reth-chainspec.workspace = true
+reth-evm.workspace = true
 reth-evm-ethereum.workspace = true
 reth-ethereum-primitives.workspace = true
 revm.workspace = true
-reth-evm = { git = "https://github.com/paradigmxyz/reth", tag = "v2.1.0", default-features = false }
 
 anyhow.workspace = true
 clap.workspace = true
+tracing.workspace = true
 tracing-subscriber.workspace = true

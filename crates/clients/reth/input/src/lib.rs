@@ -5,9 +5,11 @@
 //! `ZiskStdin` frame, and writes the `StatelessValidationResult`.
 //! [`block_input`] builds such inputs from block data, [`rpc`] fetches that data
 //! from an execution-layer node (re-executing natively when the EIP-7685
-//! requests are needed), and EEST fixtures already carry the bytes verbatim.
+//! requests are needed), [`decode`] turns an input back into block and witness,
+//! and EEST fixtures already carry the bytes verbatim.
 
 pub mod block_input;
+pub mod decode;
 pub mod native;
 pub mod rpc;
 

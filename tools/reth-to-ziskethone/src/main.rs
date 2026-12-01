@@ -2,42 +2,46 @@
 //! input `.bin`, without any RPC.
 //!
 //! The reth and ziskethone inputs describe the *same* block execution: a block
-//! plus its `debug_executionWitness` (state trie nodes, codes, keys, ancestor
+//! plus its `debug_executionWitness` (state trie nodes, codes, ancestor
 //! headers). A committed reth `.bin` carries all of that, which lets us
 //! regenerate ziskethone inputs for blocks too old for a normal RPC to serve
 //! state.
 //!
 //! The one thing it doesn't carry is the set of accounts and slots the block
 //! accesses. ZEG0 needs every one of them as a trie leaf, including keys that
-//! don't exist (the guest halts on any other access), and reth's
-//! `witness.keys` omits accounts that never existed. Online, the prestate
-//! tracer supplies them; here we re-execute the block and record every
-//! account and slot it accesses.
+//! don't exist (the guest halts on any other access), and the stateless
+//! witness carries no key list at all. Online, the prestate tracer supplies
+//! them; here we re-execute the block and record every account and slot it
+//! accesses.
 //!
 //! Pipeline:
-//!   1. Read the reth `.bin`'s two ZiskStdin frames (public, witness).
-//!   2. Validate the block statelessly with reth.
-//!   3. Re-execute it under `RecordingDb` + `SlotRecorder` → accessed keys.
-//!   4. `rust_input_gen::assemble::sources_from_parts` → `OfflineSources`
+//!   1. Read the reth `.bin`'s single ZiskStdin frame: `schema_id || SSZ(StatelessInput)`.
+//!   2. `input_reth::decode` → alloy block + witness (the guest's own route).
+//!   3. Validate the block statelessly with reth (the guest's chain config).
+//!   4. Re-execute it under `RecordingDb` + `SlotRecorder` → accessed keys.
+//!   5. `rust_input_gen::assemble::sources_from_parts` → `OfflineSources`
 //!      (parent + ancestors from `witness.headers`, compiled-in fork schedule).
-//!   5. `encode_binary` → ZEG0 bytes → one ZiskStdin frame, matching what the
+//!   6. `encode_binary` → ZEG0 bytes → one ZiskStdin frame, matching what the
 //!      ziskethone client writes.
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use anyhow::{anyhow, bail, Context, Result};
 use clap::Parser;
+use tracing::warn;
 use tracing_subscriber::EnvFilter;
 
-use alloy_consensus::Header;
+use alloy_consensus::{BlockBody, Header, TxEnvelope};
 use alloy_eips::eip2718::{Decodable2718, Encodable2718};
 use alloy_primitives::{keccak256, map::B256IndexMap, Address, B256, U256};
-use input_reth::guest::{
-    get_chain_spec, validate_block_stateless, RethInputPublic, RethInputWitness,
-};
-use reth_ethereum_primitives::Block;
+use input_core::first_frame;
+use input_reth::decode::{decode_stateless_input, DecodedInput};
+use input_reth::native::chain_config;
+use reth_chainspec::ChainSpec;
+use reth_ethereum_primitives::{Block, TransactionSigned};
 use reth_evm::block::BlockExecutor;
 use reth_evm::ConfigureEvm;
 use reth_evm_ethereum::EthEvmConfig;
@@ -51,9 +55,10 @@ use revm::{Database, Inspector};
 use rust_input_gen::assemble::{rpc_block, sources_from_parts};
 use rust_input_gen::offline::{encode_binary, OfflineSources};
 use rust_input_gen::state_root::Accessed;
-use stateless_reth::{recover_block_with_public_keys, ExecutionWitness, StatelessTrie};
-use stateless_reth_tries::zeth::SparseState;
-use stateless_reth_tries::WitnessDbError;
+use stateless::{recover_block, ExecutionWitness, Genesis, StatelessTrie};
+use stateless_tries::zeth::SparseState;
+use stateless_tries::WitnessDbError;
+use stateless_validator_common::guest::input::ProtocolFork;
 use zisk_sdk::ZiskStdin;
 
 #[derive(Parser, Debug)]
@@ -139,20 +144,18 @@ fn main() -> Result<()> {
 
 fn convert_file(in_path: &Path, cli: &Cli, claimed: &mut HashSet<PathBuf>) -> Result<PathBuf> {
     let stdin = ZiskStdin::from_file(in_path)?;
-    let public: RethInputPublic = stdin.read().context("reading the public frame")?;
-    let witness = stdin
-        .read::<RethInputWitness>()
-        .context("reading the witness frame")?
-        .witness;
+    let buf = stdin.read_data();
+    let decoded =
+        decode_stateless_input(first_frame(&buf)?).context("decoding the stateless input")?;
 
-    let block = &public.block;
+    let header = &decoded.block.header;
     let (number, tx_count, gas_used) = (
-        block.header.number,
-        block.body.transactions.len(),
-        block.header.gas_used,
+        header.number,
+        decoded.block.body.transactions.len(),
+        header.gas_used,
     );
 
-    let sources = build_sources(public, witness, cli.fork).context("assemble OfflineSources")?;
+    let sources = build_sources(decoded, cli.fork).context("assemble OfflineSources")?;
     let zeg0 = encode_binary(&sources).context("encode ZEG0 container")?;
 
     let filename = if cli.keep_name {
@@ -186,29 +189,27 @@ fn convert_file(in_path: &Path, cli: &Cli, claimed: &mut HashSet<PathBuf>) -> Re
     Ok(out_path)
 }
 
-fn build_sources(
-    public: RethInputPublic,
-    witness: ExecutionWitness,
-    fork: ForkMode,
-) -> Result<OfflineSources> {
-    let chain_id = public.chain_config.chain_id;
-    let (senders, accessed) = accessed_keys(public.block.clone(), &public, witness.clone())?;
+fn build_sources(decoded: DecodedInput, fork: ForkMode) -> Result<OfflineSources> {
+    let DecodedInput {
+        fork: schema_fork,
+        chain_id,
+        block,
+        witness,
+        ..
+    } = decoded;
+    let (senders, accessed) = accessed_keys(schema_fork, chain_id, &block, witness.clone())?;
 
-    // reth's transactions → alloy envelopes, through their EIP-2718 bytes.
-    let Block { header, body } = public.block;
-    let txs = body
-        .transactions
-        .iter()
-        .zip(senders)
-        .map(|(tx, sender)| {
-            let env = alloy_consensus::TxEnvelope::decode_2718(&mut tx.encoded_2718().as_slice())
-                .map_err(|e| anyhow!("re-decoding a transaction envelope: {e}"))?;
-            Ok((env, sender))
-        })
-        .collect::<Result<Vec<_>>>()?;
-    let current = rpc_block(header, txs, body.withdrawals.map(|w| w.into_inner()));
+    let BlockBody {
+        transactions,
+        withdrawals,
+        ..
+    } = block.body;
+    let txs = transactions.into_iter().zip(senders);
+    let current = rpc_block(block.header, txs, withdrawals.map(|w| w.into_inner()));
 
-    // The submodule's witness format and reth's are field-identical.
+    // The submodule's witness format and reth's are field-identical. `keys`
+    // is empty: the stateless witness carries none, which is why the block is
+    // re-executed above.
     let witness = rust_input_gen::rpc::ExecutionWitness {
         state: witness.state,
         codes: witness.codes,
@@ -217,35 +218,84 @@ fn build_sources(
     };
     let mut sources = sources_from_parts(chain_id, current, witness, accessed)?;
 
-    if fork == ForkMode::EestOsaka {
-        // EEST base-Osaka. The fixtures' timestamps are synthetic (12, 24, ...)
-        // so the mainnet schedule would read them as pre-Cancun and, since the
-        // headers are Prague-shaped, emit fork_id = FORK_PRAGUE -- running
-        // Osaka tests under Prague EVM rules (wrong MODEXP gas, no CLZ, no
-        // P256VERIFY). Fraction 5_007_716 is EEST base-Osaka's, per
-        // eest-witness-gen's manifest; target/max stay 0 so the guest skips
-        // its excess_blob_gas re-derivation, matching what that canonical
-        // manifest path emits (it carries no target/max fields at all).
-        sources.is_osaka = true;
-        sources.blob_base_fee_update_fraction = 5_007_716;
-        sources.target_blob_gas_per_block = 0;
-        sources.max_blob_gas_per_block = 0;
+    match fork {
+        ForkMode::EestOsaka => {
+            // EEST base-Osaka. The fixtures' timestamps are synthetic (12, 24, ...)
+            // so the mainnet schedule would read them as pre-Cancun and, since the
+            // headers are Prague-shaped, emit fork_id = FORK_PRAGUE -- running
+            // Osaka tests under Prague EVM rules (wrong MODEXP gas, no CLZ, no
+            // P256VERIFY). Fraction 5_007_716 is EEST base-Osaka's, per
+            // eest-witness-gen's manifest; target/max stay 0 so the guest skips
+            // its excess_blob_gas re-derivation, matching what that canonical
+            // manifest path emits (it carries no target/max fields at all).
+            sources.is_osaka = true;
+            sources.blob_base_fee_update_fraction = 5_007_716;
+            sources.target_blob_gas_per_block = 0;
+            sources.max_blob_gas_per_block = 0;
+        }
+        ForkMode::Auto => {
+            // The input's schema fork is what the reth guest ran under; the
+            // ziskethone guest derives its fork from the timestamp instead.
+            // They disagree for synthetic timestamps (EEST), so say so.
+            let schema_is_osaka = schema_fork >= ProtocolFork::Osaka;
+            if schema_is_osaka != sources.is_osaka {
+                warn!(
+                    block = sources.current.header.number,
+                    ?schema_fork,
+                    timestamp_is_osaka = sources.is_osaka,
+                    "schema fork and timestamp-derived fork disagree; consider --fork eest-osaka"
+                );
+            }
+        }
     }
     Ok(sources)
 }
 
-/// Validate `block` statelessly, then re-execute it recording every account
-/// and slot it accesses. Returns the transaction senders and the accessed keys.
+/// Validate `block` statelessly under the guest's chain config, then
+/// re-execute it recording every account and slot it accesses. Returns the
+/// transaction senders and the accessed keys.
 fn accessed_keys(
-    block: Block,
-    public: &RethInputPublic,
+    fork: ProtocolFork,
+    chain_id: u64,
+    block: &alloy_consensus::Block<TxEnvelope>,
     witness: ExecutionWitness,
 ) -> Result<(Vec<Address>, Accessed)> {
-    let chain_spec = get_chain_spec(&public.chain_config);
-    let block = recover_block_with_public_keys(block, public.public_keys.clone(), &*chain_spec)
+    let chain_spec = Arc::new(ChainSpec::from(Genesis {
+        config: chain_config(fork, chain_id),
+        ..Default::default()
+    }));
+    let evm_config = EthEvmConfig::new(chain_spec.clone());
+
+    // reth's transaction type is the alloy envelope without the blob sidecar
+    // variant; round-trip through the 2718 encoding to convert.
+    let transactions = block
+        .body
+        .transactions
+        .iter()
+        .enumerate()
+        .map(|(i, tx)| {
+            TransactionSigned::decode_2718(&mut tx.encoded_2718().as_slice())
+                .with_context(|| format!("re-decoding transaction #{i}"))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let reth_block = Block {
+        header: block.header.clone(),
+        body: BlockBody {
+            transactions,
+            ommers: block.body.ommers.clone(),
+            withdrawals: block.body.withdrawals.clone(),
+        },
+    };
+
+    let block = recover_block(reth_block, &*chain_spec)
         .map_err(|e| anyhow!("recovering transaction senders: {e}"))?;
-    validate_block_stateless(block.clone(), witness.clone(), chain_spec.clone())
-        .map_err(|e| anyhow!("reth stateless validation failed: {e}"))?;
+    stateless::stateless_validation_recovered_with_trie::<SparseState, _, _>(
+        block.clone(),
+        witness.clone(),
+        chain_spec,
+        evm_config.clone(),
+    )
+    .map_err(|e| anyhow!("reth stateless validation failed: {e}"))?;
 
     // Ancestor hashes for BLOCKHASH, and the parent's state root.
     let mut block_hashes = BTreeMap::new();
@@ -261,8 +311,12 @@ fn accessed_keys(
     }
     let parent_state_root = parent_state_root.context("parent header not in witness.headers")?;
 
-    let (trie, bytecode) = SparseState::new(&witness, parent_state_root)
+    let (trie, bytecode) = SparseState::new(witness, parent_state_root)
         .map_err(|e| anyhow!("building the pre-state trie: {e}"))?;
+    let bytecode = bytecode
+        .into_iter()
+        .map(|(hash, code)| (hash, Bytecode::new_raw(code)))
+        .collect();
     let mut state = State::builder()
         .with_database(RecordingDb {
             trie: &trie,
@@ -278,7 +332,6 @@ fn accessed_keys(
     // contract created in this block, which revm knows starts empty — since the
     // guest needs every slot it loads as a leaf.
     let mut recorder = SlotRecorder::default();
-    let evm_config = EthEvmConfig::new(chain_spec);
     let evm_env = evm_config
         .evm_env(block.header())
         .map_err(|e| anyhow!("{e}"))?;

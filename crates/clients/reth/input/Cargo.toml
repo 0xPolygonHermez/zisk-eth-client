@@ -23,6 +23,7 @@ alloy-provider.workspace = true
 alloy-rlp.workspace = true
 alloy-rpc-client.workspace = true
 alloy-rpc-types-debug.workspace = true
+alloy-rpc-types-engine.workspace = true
 alloy-rpc-types-eth.workspace = true
 alloy-transport-http.workspace = true
 url.workspace = true
@@ -35,6 +36,10 @@ stateless-tries.workspace = true
 reth-chainspec.workspace = true
 reth-ethereum-primitives.workspace = true
 reth-evm-ethereum.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+alloy-eips = { workspace = true, features = ["sha2"] }
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(zisk_hints)'] }

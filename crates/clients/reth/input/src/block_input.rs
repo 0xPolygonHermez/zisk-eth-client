@@ -153,8 +153,22 @@ pub fn build_block_input(
     requests: ExecutionRequests,
     witness: &RpcExecutionWitness,
 ) -> Result<BlockInput> {
+    let fork = fork_at(chain_id, block.header.timestamp)?;
+    build_block_input_for_fork(fork, chain_id, block, block_access_list, requests, witness)
+}
+
+/// [`build_block_input`] with the schema fork given instead of derived from
+/// the chain id and timestamp: for blocks whose timestamps carry no network
+/// meaning (EEST fixtures), or to reproduce an existing input's bytes.
+pub fn build_block_input_for_fork(
+    fork: ProtocolFork,
+    chain_id: u64,
+    block: &Block<TxEnvelope>,
+    block_access_list: Option<Bytes>,
+    requests: ExecutionRequests,
+    witness: &RpcExecutionWitness,
+) -> Result<BlockInput> {
     let header = &block.header;
-    let fork = fork_at(chain_id, header.timestamp)?;
     let block_hash = header.hash_slow();
 
     let new_payload_request = new_payload_request(fork, block, block_access_list, requests)
