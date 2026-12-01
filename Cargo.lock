@@ -4002,7 +4002,7 @@ dependencies = [
  "js-sys",
  "log",
  "wasm-bindgen",
- "windows-core 0.61.2",
+ "windows-core 0.62.2",
 ]
 
 [[package]]
@@ -8297,7 +8297,7 @@ dependencies = [
 [[package]]
 name = "stateless"
 version = "0.1.0"
-source = "git+https://github.com/paradigmxyz/stateless?rev=b7c14668085547113a2715979fc20300d26cdb3f#b7c14668085547113a2715979fc20300d26cdb3f"
+source = "git+https://github.com/agnusmor/stateless?rev=c42ae92851759fb65d95c40e92bfd9d668b5cbc6#c42ae92851759fb65d95c40e92bfd9d668b5cbc6"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -8326,7 +8326,7 @@ dependencies = [
 [[package]]
 name = "stateless-validator-common"
 version = "0.1.0"
-source = "git+https://github.com/paradigmxyz/stateless?rev=b7c14668085547113a2715979fc20300d26cdb3f#b7c14668085547113a2715979fc20300d26cdb3f"
+source = "git+https://github.com/agnusmor/stateless?rev=c42ae92851759fb65d95c40e92bfd9d668b5cbc6#c42ae92851759fb65d95c40e92bfd9d668b5cbc6"
 dependencies = [
  "libssz",
  "libssz-derive",
@@ -8339,7 +8339,7 @@ dependencies = [
 [[package]]
 name = "stateless-validator-reth"
 version = "0.1.0"
-source = "git+https://github.com/paradigmxyz/stateless?rev=b7c14668085547113a2715979fc20300d26cdb3f#b7c14668085547113a2715979fc20300d26cdb3f"
+source = "git+https://github.com/agnusmor/stateless?rev=c42ae92851759fb65d95c40e92bfd9d668b5cbc6#c42ae92851759fb65d95c40e92bfd9d668b5cbc6"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -9158,7 +9158,7 @@ dependencies = [
 [[package]]
 name = "tries"
 version = "0.1.0"
-source = "git+https://github.com/paradigmxyz/stateless?rev=b7c14668085547113a2715979fc20300d26cdb3f#b7c14668085547113a2715979fc20300d26cdb3f"
+source = "git+https://github.com/agnusmor/stateless?rev=c42ae92851759fb65d95c40e92bfd9d668b5cbc6#c42ae92851759fb65d95c40e92bfd9d668b5cbc6"
 dependencies = [
  "alloy-primitives",
  "alloy-rlp",
@@ -10122,7 +10122,7 @@ dependencies = [
 [[package]]
 name = "zeth-mpt"
 version = "0.1.0"
-source = "git+https://github.com/paradigmxyz/stateless?rev=b7c14668085547113a2715979fc20300d26cdb3f#b7c14668085547113a2715979fc20300d26cdb3f"
+source = "git+https://github.com/agnusmor/stateless?rev=c42ae92851759fb65d95c40e92bfd9d668b5cbc6#c42ae92851759fb65d95c40e92bfd9d668b5cbc6"
 dependencies = [
  "alloy-primitives",
  "alloy-rlp",

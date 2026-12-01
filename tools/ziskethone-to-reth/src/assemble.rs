@@ -17,6 +17,9 @@ use alloy_rlp::Encodable;
 use alloy_rpc_types_debug::ExecutionWitness;
 use anyhow::{ensure, Context, Result};
 use input_reth::block_input::{self, BlockInput, ExecutionRequests};
+use input_reth::native;
+use stateless_validator_common::guest::input::ProtocolFork;
+use tracing::info;
 
 use crate::zeg0::reader::{PrevBlock, Zeg0};
 
@@ -129,9 +132,9 @@ pub fn build_block(zeg: &Zeg0, header: Header) -> Result<Block<TxEnvelope>> {
 }
 
 /// Assemble the stateless input. ZEG0 carries neither the EIP-7685 execution
-/// requests nor the EIP-7928 block access list, so a block that needs them
-/// (non-empty `requests_hash`, or any Amsterdam block) is rejected rather than
-/// built wrong: those need a consensus-layer node, which this tool avoids.
+/// requests nor the EIP-7928 block access list; a block that needs them
+/// (non-empty `requests_hash`, or any Amsterdam block) is re-executed natively
+/// against the rebuilt witness to recover them, as `input-gen rpc` does.
 pub fn build_block_input(
     zeg: &Zeg0,
     header: Header,
@@ -139,18 +142,6 @@ pub fn build_block_input(
     keys: Vec<Bytes>,
     chain_id: u64,
 ) -> Result<BlockInput> {
-    ensure!(
-        header.block_access_list_hash.is_none(),
-        "block {} is post-Amsterdam: its block access list is not in the ZEG0 container",
-        header.number
-    );
-    ensure!(
-        header
-            .requests_hash
-            .is_none_or(|hash| hash == EMPTY_REQUESTS_HASH),
-        "block {} has execution requests, which the ZEG0 container does not carry",
-        header.number
-    );
     let block = build_block(zeg, header)?;
     let headers = zeg
         .prev_blocks
@@ -163,11 +154,24 @@ pub fn build_block_input(
         keys,
         headers,
     };
-    block_input::build_block_input(
-        chain_id,
-        &block,
-        None,
-        ExecutionRequests::default(),
-        &witness,
-    )
+
+    let number = block.header.number;
+    let fork = block_input::fork_at(chain_id, block.header.timestamp)?;
+    let has_requests = block
+        .header
+        .requests_hash
+        .is_some_and(|hash| hash != EMPTY_REQUESTS_HASH);
+    let (requests, block_access_list) = if has_requests || fork >= ProtocolFork::Amsterdam {
+        let executed = native::execute_block(chain_id, fork, &block, &witness)
+            .with_context(|| format!("re-executing block {number} natively"))?;
+        info!(
+            "block {number} re-executed natively (requests: {has_requests}, bal: {})",
+            executed.block_access_list.is_some()
+        );
+        (executed.requests, executed.block_access_list)
+    } else {
+        (ExecutionRequests::default(), None)
+    };
+
+    block_input::build_block_input(chain_id, &block, block_access_list, requests, &witness)
 }
