@@ -174,7 +174,6 @@ another.
 | `reth-to-ethrex` | reth stateless input → ethrex input | nothing |
 | `reth-to-ziskethone` | reth stateless input → ziskethone ZEG0 input | nothing (re-executes the block with reth to learn the accessed keys) |
 | `ziskethone-to-reth` | ziskethone ZEG0 input → reth stateless input | `eth_getBlockByNumber` from any full node (the block header) |
-| `migrate-reth-input` | pre-stateless reth input (bincode) → reth stateless input | nothing; one-shot, delete when no legacy inputs remain |
 
 Each takes a file or a directory and `-o <output_dir>`; `--help` lists the rest.
 

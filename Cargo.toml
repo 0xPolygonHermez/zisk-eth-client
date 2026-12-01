@@ -11,13 +11,11 @@ members = [
     # crates/clients/<client>/ is silently NOT a workspace member.
     "crates/clients/*/*",
     "tests",
-    "tools/migrate-reth-input",
     "tools/reth-to-ethrex",
     "tools/reth-to-ziskethone",
     "tools/ziskethone-to-reth",
 ]
 exclude = [
-    "tools/migrate-inputs",
     "third_party/ziskethone/rust-input-gen",
 ]
 resolver = "2"
