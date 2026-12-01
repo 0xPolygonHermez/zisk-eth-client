@@ -1,0 +1,23 @@
+[package]
+name = "migrate-reth-input"
+description = "One-shot migrator: pre-stateless reth inputs (bincode RethInputPublic + RethInputWitness) into the canonical SSZ stateless input"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+input-reth.workspace = true
+zisk-sdk.workspace = true
+
+alloy-consensus.workspace = true
+alloy-eips.workspace = true
+alloy-rlp.workspace = true
+alloy-rpc-types-debug.workspace = true
+
+bincode.workspace = true
+serde.workspace = true
+
+anyhow.workspace = true
+clap.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

@@ -4888,6 +4888,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "migrate-reth-input"
+version = "0.14.0"
+dependencies = [
+ "alloy-consensus",
+ "alloy-eips",
+ "alloy-rlp",
+ "alloy-rpc-types-debug",
+ "anyhow",
+ "bincode",
+ "clap",
+ "input-reth",
+ "serde",
+ "tracing",
+ "tracing-subscriber",
+ "zisk-sdk",
+]
+
+[[package]]
 name = "mime"
 version = "0.3.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
