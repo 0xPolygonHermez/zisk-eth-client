@@ -1,6 +1,6 @@
 [submodule "third_party/ziskethone"]
 	path = third_party/ziskethone
 	url = https://github.com/0xPolygonHermez/ziskethone.git
-	# Tracks develop (ZisK 1.4.0, audit fixes, block-hash public output).
+	# Tracks develop (ZisK 1.5.0 memory map, audit fixes, block-hash public output).
 	# Init with `git submodule update --init --recursive`.
 	branch = develop
