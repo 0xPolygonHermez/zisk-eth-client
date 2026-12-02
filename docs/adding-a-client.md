@@ -37,10 +37,11 @@ Use this when the guest is written in Rust (like `reth` and `ethrex`).
 ## Guest program — Pattern B: externally-built ELF embedded via a crate
 
 Use this when the ELF is produced by a non-`cargo-zisk` build — e.g. a C++ guest
-compiled with cmake. There's no in-repo example yet (`reth` and `ethrex` are both
-Pattern A), so the layout below is the convention to follow: a crate whose
-`build.rs` shells out to the external build (e.g. a `build-elf.sh`) and embeds
-the resulting ELF.
+compiled with cmake. `ziskethone` is the in-repo example: its ELF is committed
+under `bin/guests/stateless-validator-ziskethone/elf/` and embedded with
+`load_program!`, and its `build.rs` rebuilds it only under the
+`ziskethone-rebuild-guest` feature, so using the client needs no external
+toolchain.
 
 1. **`crates/clients/geth/guest/`** — a crate that builds and embeds the ELF. Its
    `build.rs` runs the external build; `src/lib.rs` exposes:
@@ -62,6 +63,19 @@ the resulting ELF.
    ```rust
    pub use guest_geth::ELF as ELF_GETH;
    ```
+
+## ZisK version
+
+All clients use the ZisK version pinned in the root `Cargo.toml`. An ELF only
+runs on the ZisK version it was built for (memory map, prover and proving keys
+all change between versions), so every ZisK bump rebuilds every client's ELF
+in the same commit.
+
+Rule: **we must be able to rebuild every client's ELF ourselves, from pinned
+sources.** A ZisK bump must never wait on a third party. If a client's
+ZisK-specific parts (linker script, entry point, `ziskos` build) come from an
+external package, keep a fork we can build for the new version, and switch
+back to the upstream package once it supports that version.
 
 ## Host (fetches block data over RPC and wires up the CLI)
 
