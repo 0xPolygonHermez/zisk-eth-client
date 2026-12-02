@@ -10,7 +10,8 @@
 # In `hints` mode the run adds `--gen-hints` (generate hints from the input, then
 # run with them). Hints require the assembly executor, and the host must have been
 # built with RUSTFLAGS="--cfg zisk_hints" — otherwise host rejects --gen-hints.
-# The ziskethone client is skipped in hints mode (CI does not run it there).
+# The ziskethone and ethrex clients are skipped in hints mode (CI does not run
+# them there; ethrex takes no hints).
 #
 # Environment:
 #   <CLIENT>_TEST_BLOCKS  (required) space-separated block numbers to --include,
@@ -30,7 +31,10 @@ client_blocks_var="$(echo "$client" | tr '[:lower:]' '[:upper:]')_TEST_BLOCKS"
 TEST_BLOCKS="${TEST_BLOCKS:-${!client_blocks_var:-}}"
 : "${TEST_BLOCKS:?set ${client_blocks_var} (or TEST_BLOCKS) to space-separated block numbers}"
 
-input_folder="bin/guests/stateless-validator-${client}/inputs"
+# ethrex reads the reth guest's inputs (same format), so it has none of its own.
+input_client="$client"
+[[ "$client" == "ethrex" ]] && input_client=reth
+input_folder="bin/guests/stateless-validator-${input_client}/inputs"
 
 case "$executor" in
   emulator) executor_flag=(--emulator) ;;

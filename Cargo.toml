@@ -11,7 +11,6 @@ members = [
     # crates/clients/<client>/ is silently NOT a workspace member.
     "crates/clients/*/*",
     "tests",
-    "tools/reth-to-ethrex",
     "tools/reth-to-ziskethone",
     "tools/ziskethone-to-reth",
 ]
@@ -89,16 +88,15 @@ reth-ethereum-primitives = { git = "https://github.com/paradigmxyz/reth", rev = 
 reth-evm-ethereum = { git = "https://github.com/paradigmxyz/reth", rev = "db702b511a9dfe5a80ef76685dd93652ffe37cc5", default-features = false }
 reth-evm = { git = "https://github.com/paradigmxyz/reth", rev = "db702b511a9dfe5a80ef76685dd93652ffe37cc5", default-features = false }
 
-# types (for ethrex)
-primitive-types = "0.13.1"
-ethereum-types = "0.15.1"
-
-# ethrex
-ethrex-config = { git = "https://github.com/lambdaclass/ethrex.git", tag = "v30.0.0" }
-ethrex-common = { git = "https://github.com/lambdaclass/ethrex.git", tag = "v30.0.0", default-features = false }
-ethrex-rpc = { git = "https://github.com/lambdaclass/ethrex.git", tag = "v30.0.0" }
-ethrex-crypto = { git = "https://github.com/lambdaclass/ethrex.git", tag = "v30.0.0", default-features = false }
-stateless-ethrex = { git = "https://github.com/lambdaclass/ethrex.git", tag = "v30.0.0", default-features = false, package = "ethrex-guest-program" }
+# ethrex guest (crates/guest-program-v2 on ethrex main, its own workspace there).
+# Renamed because its package names are generic and `stateless` is already reth's.
+# Bump the five revs together, and check the `guest_zisk_*` symbols in
+# crates/clients/ethrex/guest/src/crypto.rs against the new `crypto`.
+ethrex-guest-stateless = { git = "https://github.com/lambdaclass/ethrex.git", rev = "6084404684abbc1cf5f4a4671031c0cb1d7246ff", package = "stateless" }
+ethrex-guest-ssz = { git = "https://github.com/lambdaclass/ethrex.git", rev = "6084404684abbc1cf5f4a4671031c0cb1d7246ff", package = "ssz" }
+ethrex-guest-crypto = { git = "https://github.com/lambdaclass/ethrex.git", rev = "6084404684abbc1cf5f4a4671031c0cb1d7246ff", package = "crypto" }
+ethrex-guest-primitives = { git = "https://github.com/lambdaclass/ethrex.git", rev = "6084404684abbc1cf5f4a4671031c0cb1d7246ff", package = "primitives" }
+ethrex-guest-evm = { git = "https://github.com/lambdaclass/ethrex.git", rev = "6084404684abbc1cf5f4a4671031c0cb1d7246ff", package = "evm" }
 
 # common dependencies
 anyhow = "1.0"
@@ -131,8 +129,6 @@ tempfile = "3"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "http2"] }
 flate2 = "1"
 tar = "0.4"
-rkyv = { version = "0.8.10", features = ["std", "unaligned"] }
-hex-literal = "0.4.1"
 
 # Route 256-bit MULMOD/ADDMOD through the ZisK arith256_mod accelerator.
 # Must match the same patch in bin/guests/stateless-validator-reth/Cargo.toml
