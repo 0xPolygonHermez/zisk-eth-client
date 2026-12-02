@@ -1,31 +1,38 @@
 [package]
 name = "guest-ethrex"
-description = ""
+description = "ethrex guest v2 (ethrex's crates/guest-program-v2): the stateless validator the ZisK guest runs, and its native arm"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-guest-common.workspace = true
+ethrex-guest-stateless.workspace = true
+ethrex-guest-ssz.workspace = true
+ethrex-guest-crypto.workspace = true
+ethrex-guest-primitives.workspace = true
+ethrex-guest-evm.workspace = true
 ziskos.workspace = true
 
-anyhow.workspace = true
-bincode.workspace = true
-rkyv.workspace = true
-serde.workspace = true
-hex-literal.workspace = true
+# The native crypto (`HostCrypto`) for host runs. Never on the ZisK target, where
+# `crypto` picks its ZisK arm from the target cfg.
+[target.'cfg(not(target_os = "zkvm"))'.dependencies]
+ethrex-guest-crypto = { workspace = true, features = ["host"] }
 
-primitive-types.workspace = true
-ethereum-types.workspace = true
-tiny-keccak.workspace = true
+# The ZisK glue (src/crypto.rs, src/heap.rs).
+[target.'cfg(all(target_os = "zkvm", target_vendor = "zisk"))'.dependencies]
+# `add256-inplace`: ADD and SUB on the add256 syscall, as upstream's bin/zisk
+# builds by default.
+ethrex-guest-evm = { workspace = true, features = ["add256-inplace"] }
+# `zisk-custom-alloc`: the global allocator is src/heap.rs.
+ziskos = { workspace = true, features = ["zisk-custom-alloc"] }
+# ziskos's macros (ziskos_jump_dest!) name it unqualified; it must match ziskos.
+zisk-definitions = { git = "https://github.com/0xPolygonHermez/zisk.git", branch = "pre-develop-1.5.0-alpha" }
+# Same rev as the v2 `crypto` crate, for the zkvm-standards types and IO.
+zkvm-interface = { git = "https://github.com/eth-act/zkvm-standards", rev = "d1191c57b5c19c13e4ad3520adf08fa75bb8db4d" }
 
-stateless-ethrex.workspace = true
-
-ethrex-common.workspace = true
-ethrex-crypto.workspace = true
+[features]
+# Upstream's per-component cost tags, which `ziskemu -X` reports. Such an ELF
+# measures, but cannot be proved.
+profiling = ["ethrex-guest-evm/profiling"]
 
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = [
-  'cfg(target_vendor, values("zisk"))',
-  'cfg(zisk_hints)',
-  'cfg(zisk_hints_debug)',
-] }
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_vendor, values("zisk"))'] }

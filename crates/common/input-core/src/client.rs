@@ -118,6 +118,19 @@ pub trait ExecutionClient: Send + Sync {
         Ok(None)
     }
 
+    /// The public output this client must produce, given `reference`, the
+    /// output a spec-conformant guest gives for the same input (a `.output`
+    /// sidecar). The reference itself for clients whose output matches it;
+    /// overridden by clients that share another client's inputs but commit
+    /// part of the output differently.
+    fn expected_output_from_reference(
+        &self,
+        _stdin: &ZiskStdin,
+        reference: Vec<u8>,
+    ) -> Result<Vec<u8>> {
+        Ok(reference)
+    }
+
     /// Whether [`run`](Self::run) emits ZisK hints. `true` for instrumented
     /// guest runs (reth, ethrex); `false` for native-only clients like
     /// `ziskethone` whose `run()` is a C++ input checker. The hints harness

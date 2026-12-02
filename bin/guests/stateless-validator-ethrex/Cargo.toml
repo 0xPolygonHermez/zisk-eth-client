@@ -1,14 +1,15 @@
-[workspace]
+[workspace.package]
 
 [package]
 name = "zec-ethrex"
-description = "ZisK Ethereum Client Stateless Validator Ethrex"
+description = "ZisK Ethereum Client Stateless Validator ethrex guest v2"
 version = "0.1.0"
 edition = "2024"
 
+# Upstream's bin/zisk profile.
 [profile.release]
 opt-level = 3
-lto = true
+lto = "fat"
 codegen-units = 1
 panic = "abort"
 
@@ -16,10 +17,7 @@ panic = "abort"
 guest-ethrex = { path = "../../../crates/clients/ethrex/guest" }
 
 ziskos = { git = "https://github.com/0xPolygonHermez/zisk.git", branch = "pre-develop-1.5.0-alpha" }
-# crates.io dependencies
-# ziskos = "1..0-alpha"
-# Local development
-# ziskos = { path = "../../../../zisk/ziskos/entrypoint" }
 
-[lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(zisk_hints)'] }
+[features]
+# Per-component cost tags in `ziskemu -X` (cannot be proved).
+profiling = ["guest-ethrex/profiling"]

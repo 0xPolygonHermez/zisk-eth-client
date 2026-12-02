@@ -1,49 +1,26 @@
-use rkyv::{rancor::Error, Archive, Deserialize as RDeserliaze, Serialize as RSerialize};
-use serde::{Deserialize, Serialize};
+//! ZisK guest for ethrex guest v2: LambdaClass's stateless validator written for
+//! zkVMs (`crates/guest-program-v2` in ethrex), pulled in by git rev.
+//!
+//! It reads the same input as the reth guest (`schema_id || SSZ(StatelessInput)`)
+//! and writes the same 43-byte `StatelessValidationResult`, except for the
+//! request root (see `summary`).
+//!
+//! Upstream's crates never link ziskos, so the guest brings the ZisK glue
+//! itself: `crypto` (their crypto to ZisK's precompiles, like the
+//! other guests' `crypto/`) and `heap` (their allocator; the other guests use
+//! ziskos's).
 
-use ethrex_common::types::{block_execution_witness::ExecutionWitness, Block};
-
+#[cfg(all(target_os = "zkvm", target_vendor = "zisk"))]
 mod crypto;
+#[cfg(all(target_os = "zkvm", target_vendor = "zisk"))]
+mod heap;
 mod run;
-mod utils;
-mod validation;
+#[cfg(not(target_os = "zkvm"))]
+mod summary;
 
-pub use crypto::*;
 pub use run::*;
-pub use utils::*;
-pub use validation::*;
+#[cfg(not(target_os = "zkvm"))]
+pub use summary::*;
 
-#[derive(Clone, Serialize, Deserialize, RSerialize, RDeserliaze, Archive)]
-pub struct EthrexInput {
-    /// Block to execute
-    pub block: Block,
-    /// Database containing all the data necessary to execute
-    pub execution_witness: ExecutionWitness,
-}
-
-impl EthrexInput {
-    pub fn new(block: Block, execution_witness: ExecutionWitness) -> Self {
-        Self {
-            block,
-            execution_witness,
-        }
-    }
-
-    pub fn block(&self) -> &Block {
-        &self.block
-    }
-
-    pub fn witness(&self) -> &ExecutionWitness {
-        &self.execution_witness
-    }
-
-    /// Serialize to bytes
-    pub fn serialize(&self) -> Result<Vec<u8>, Error> {
-        rkyv::to_bytes(self).map(|vec| vec.to_vec())
-    }
-
-    /// Deserialize from bytes
-    pub fn deserialize(bytes: &[u8]) -> Result<Self, Error> {
-        rkyv::from_bytes(bytes)
-    }
-}
+/// Size of the public output.
+pub const OUTPUT_SIZE: usize = ethrex_guest_ssz::OUTPUT_SIZE;

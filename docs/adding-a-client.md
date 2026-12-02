@@ -3,7 +3,8 @@
 Adding a client means creating its **guest program** (which produces the ELF the
 prover runs) and its **host code** (fetches blocks over RPC and wires up the
 CLI). The example below adds a client named `geth`; the existing `reth` and
-`ethrex` clients are working references with the same file layout.
+`ethrex` clients are working references with the same file layout (`ethrex`
+reuses reth's inputs, so its input crate only delegates to reth's).
 
 The guest comes in two patterns — pick the one that matches your client. The
 host code (the second half) is identical either way.
@@ -13,7 +14,7 @@ host code (the second half) is identical either way.
 Use this when the guest is written in Rust (like `reth` and `ethrex`).
 
 1. **`crates/clients/geth/guest/`** — the validation library. Start from
-   `crates/clients/ethrex/guest/`: rename the crate in `Cargo.toml` and adapt the
+   `crates/clients/reth/guest/`: rename the crate in `Cargo.toml` and adapt the
    validation logic. Expose a serializable input type (e.g. `GethInput`). Then
    add it to `[workspace.dependencies]` in the root `Cargo.toml` (the
    `crates/clients/*/*` glob already makes it a workspace member):
@@ -21,7 +22,7 @@ Use this when the guest is written in Rust (like `reth` and `ethrex`).
    guest-geth = { path = "crates/clients/geth/guest" }
    ```
 2. **`bin/guests/stateless-validator-geth/`** — the zkVM binary (its own nested
-   workspace). Start from `bin/guests/stateless-validator-ethrex/`, depend on
+   workspace). Start from `bin/guests/stateless-validator-reth/`, depend on
    `guest-geth`, and set the package name to `zec-geth`.
 3. **`bin/host/build.rs`** — register the guest so `cargo-zisk` builds its ELF
    (this is what lets `load_program!("zec-geth")` resolve):

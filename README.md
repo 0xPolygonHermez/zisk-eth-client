@@ -11,7 +11,7 @@ zisk-eth-client/
 ├── bin/
 │   ├── guests/                          # zkVM guest programs (committed ELFs under elf/)
 │   │   ├── stateless-validator-reth/
-│   │   ├── stateless-validator-ethrex/
+│   │   ├── stateless-validator-ethrex/  # ethrex guest v2; reads reth's inputs
 │   │   └── stateless-validator-ziskethone/
 │   ├── host/                            # Benchmark runner for guest programs
 │   ├── input-gen/                       # Thin wrapper around `host::input_gen`
@@ -135,7 +135,7 @@ host [EXECUTION_OPTIONS] stateless-validator -i <INPUT_FOLDER> [OPTIONS]
 | Option | Description | Default |
 |---|---|---|
 | `-i, --input-folder <PATH>` | Folder containing `.bin` inputs (required unless `--hints` is given) | — |
-| `-c, --client <CLIENT>` | Execution client: `reth`, `ethrex`, `ziskethone` (host built with `--features ziskethone`) | `reth` |
+| `-c, --client <CLIENT>` | Execution client: `reth`, `ethrex` (reads reth inputs), `ziskethone` (host built with `--features ziskethone`) | `reth` |
 | `--chain <CHAIN>` | Chain of the inputs: `mainnet`, `sepolia`. Selects the ziskethone ELF (its chain is compile-time); reth and ethrex read the chain from the input | `mainnet` |
 | `--include <PATTERN>` | Only process inputs whose name contains the pattern (repeatable) | — |
 | `--exclude <PATTERN>` | Skip inputs whose name contains the pattern (repeatable) | — |
@@ -156,7 +156,7 @@ host stateless-validator -i reth-inputs/ --include eip4844
 
 ### input-gen
 
-Generates serialized `.bin` inputs from RPC or EEST fixtures (`reth` and `ethrex`). Full options, support matrix, and output-naming details: see [bin/input-gen/README.md](bin/input-gen/README.md).
+Generates serialized `.bin` inputs from RPC or EEST fixtures (`reth`; `ethrex` writes reth's). Full options, support matrix, and output-naming details: see [bin/input-gen/README.md](bin/input-gen/README.md).
 
 ### hints-gen
 
@@ -171,7 +171,6 @@ another.
 
 | Tool | From → To | Needs |
 |---|---|---|
-| `reth-to-ethrex` | reth stateless input → ethrex input | nothing |
 | `reth-to-ziskethone` | reth stateless input → ziskethone ZEG0 input | nothing (re-executes the block with reth to learn the accessed keys) |
 | `ziskethone-to-reth` | ziskethone ZEG0 input → reth stateless input | `eth_getBlockByNumber` from any full node (the block header) |
 
@@ -202,15 +201,15 @@ Then use the local binaries instead of the installed ones:
 | Component | Description |
 |-----------|-------------|
 | [**stateless-validator-reth**](bin/guests/stateless-validator-reth/) | zkVM guest program that validates Ethereum blocks statelessly via reth |
-| [**stateless-validator-ethrex**](bin/guests/stateless-validator-ethrex/) | zkVM guest program that validates Ethereum blocks statelessly via ethrex |
+| [**stateless-validator-ethrex**](bin/guests/stateless-validator-ethrex/) | zkVM guest program running ethrex guest v2 (ethrex `crates/guest-program-v2`, by git rev); same input as reth |
 | [**host**](bin/host/) | Benchmark runner for executing/proving guest programs; also hosts shared input-gen / hints-gen libraries |
-| [**input-gen**](bin/input-gen/) | Generate inputs from RPC endpoints or EEST test fixtures (reth + ethrex) |
+| [**input-gen**](bin/input-gen/) | Generate inputs from RPC endpoints or EEST test fixtures (reth; ethrex uses reth's) |
 | [**hints-gen**](bin/hints-gen/) | Run guests natively against `.bin` inputs to capture prover hints |
 | [**guest-reth**](crates/clients/reth/guest/) | Core reth validation library: crypto, validation logic, input types |
-| [**guest-ethrex**](crates/clients/ethrex/guest/) | Core ethrex validation library: crypto, validation logic, input types |
+| [**guest-ethrex**](crates/clients/ethrex/guest/) | ethrex guest v2's ZisK glue (crypto bridge, allocator) and its expected output |
 | [**input-core**](crates/common/input-core/) | Client-agnostic core: the `ExecutionClient` trait, `RpcConfig`, `BlockStats`, and native hints generation |
 | [**input-reth**](crates/clients/reth/input/) / [**input-ethrex**](crates/clients/ethrex/input/) / [**input-ziskethone**](crates/clients/ziskethone/input/) | Per-client input generation (RPC data fetching), each depending only on its own guest crate and RPC deps |
-| [**input**](crates/input/) | Thin aggregator over `input-core` + the per-client crates; re-exports the `Client` enum and `create_client()`, feature-gated per client (`reth`/`ethrex`/`ziskethone`, all on by default) |
+| [**input**](crates/input/) | Thin aggregator over `input-core` + the per-client crates; re-exports the `Client` enum and `create_client()`, feature-gated per client (`reth`/`ethrex`/`ziskethone`) |
 
 ## Supported Chains
 

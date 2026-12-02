@@ -67,7 +67,7 @@ host stateless-validator -i /path/to/input/folder --include gas-value_1M --inclu
 host stateless-validator -i /path/to/input/folder --exclude blob
 
 # Use ethrex client
-host stateless-validator -c ethrex -i /path/to/input/folder
+host stateless-validator -c ethrex -i bin/guests/stateless-validator-reth/inputs
 
 # Use the ziskethone client on Sepolia inputs (host built with --features ziskethone)
 host stateless-validator -c ziskethone --chain sepolia -i /path/to/input/folder
