@@ -41,9 +41,9 @@ zisk-zkvm-interface = { git = "https://github.com/0xPolygonHermez/zisk.git", bra
 ziskos = { git = "https://github.com/0xPolygonHermez/zisk.git", branch = "pre-develop-1.5.0-alpha" }
 
 # crates.io dependencies
-# zisk-sdk = "1.4.0-alpha"
-# zisk-zkvm-interface = "1.4.0-alpha"
-# ziskos = "1.4.0-alpha"
+# zisk-sdk = "1.5.0-alpha"
+# zisk-zkvm-interface = "1.5.0-alpha"
+# ziskos = "1.5.0-alpha"
 
 # Local development
 # zisk-sdk = { path = "../zisk/sdk" }
