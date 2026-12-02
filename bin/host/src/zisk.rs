@@ -99,7 +99,7 @@ impl ZiskClient {
 
         let client = builder
             .no_aggregation()
-            .with_embedded_opts(EmbeddedOpts::default().minimal_memory())
+            .with_embedded_opts(EmbeddedOpts::default())
             .build()
             .context("Failed to build EmbeddedClient for costed execution")?;
         Ok(Self {
