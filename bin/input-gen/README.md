@@ -20,7 +20,7 @@ input-gen [OPTIONS] <COMMAND>
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| `-c, --client <CLIENT>` | Execution client: `reth`, `ethrex` | `reth` |
+| `-c, --client <CLIENT>` | Execution client: `reth`, `ethrex` (writes reth's inputs) | `reth` |
 | `-o, --output <PATH>` | Output folder | `<client>-inputs` |
 
 ### Commands
@@ -36,7 +36,7 @@ input-gen rpc -u <RPC_URL> [OPTIONS]
 | Option | Description |
 |--------|-------------|
 | `-u, --rpc-url <URL>` | RPC endpoint URL (required; auth credentials may also be embedded in the URL) |
-| `-H, --rpc-headers <KEY:VALUE>` | Custom HTTP header (repeatable). Only honored by `reth`; `ethrex` warns and ignores |
+| `-H, --rpc-headers <KEY:VALUE>` | Custom HTTP header (repeatable) |
 | `-l, --last-n-blocks <N>` | Last N blocks |
 | `-b, --block <N>` | Specific block number |
 | `-r, --range-of-blocks <START> <END>` | Block range (inclusive) |
@@ -69,7 +69,7 @@ input-gen -c ethrex rpc -u <RPC_URL> -b 22767493
 | Client | `rpc` | `eest` |
 |---|---|---|
 | `reth` | ✅ | ✅ |
-| `ethrex` | ✅ | ❌ |
+| `ethrex` | ✅ | ✅ |
 
 #### `eest` — Generate from EEST fixtures
 

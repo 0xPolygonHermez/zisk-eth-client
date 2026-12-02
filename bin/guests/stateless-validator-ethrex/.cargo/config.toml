@@ -1,8 +1,30 @@
-# Rustflags for zisk
+# Upstream's build flags for the v2 guest (ethrex crates/guest-program-v2:
+# .cargo/config.toml and the RUSTFLAGS of bin/zisk/README.md):
+# - +unaligned-scalar-mem: a word load from a byte slice is one load, not eight.
+# - -enable-tail-merge=false: keeps the interpreter's opcode arms from sharing
+#   tails, which would cost an extra jump per opcode.
+# - the rest: their tuned LLVM inlining/scan limits (eth-act/ere's `ethrex` profile).
 [target.riscv64ima-zisk-zkvm-elf]
 rustflags = [
-  "-Z",
-  "share-generics=y",
-  "-C",
-  "llvm-args=--inline-threshold=2000",
+    "-C", "target-feature=+unaligned-scalar-mem",
+    "-C", "llvm-args=-enable-tail-merge=false",
+    "-C", "llvm-args=--inline-threshold=4749",
+    "-C", "llvm-args=--unroll-threshold=378",
+    "-C", "llvm-args=--memdep-block-number-limit=2510",
+    "-C", "llvm-args=--memdep-block-scan-limit=98",
+    "-C", "llvm-args=--jump-threading-threshold=16",
+    "-C", "llvm-args=--licm-versioning-max-depth-threshold=0",
+    "-C", "llvm-args=--max-uses-for-sinking=119",
+    "-C", "llvm-args=--inline-instr-cost=1",
+    "-C", "llvm-args=--inline-memaccess-cost=1",
+    "-C", "llvm-args=--available-load-scan-limit=23",
+    "-C", "llvm-args=--loop-interchange-threshold=2",
+    "-C", "llvm-args=--licm-max-num-uses-traversed=24",
+    "-C", "llvm-args=--early-ifcvt-limit=29",
+    "-C", "llvm-args=--jump-threading-implication-search-threshold=6",
+    "-C", "llvm-args=--loop-distribute-scev-check-threshold=0",
+    "-C", "llvm-args=--loop-load-elimination-scev-check-threshold=7",
+    "-C", "llvm-args=--max-dependences=6",
+    "-C", "llvm-args=--max-nested-scalar-reduction-interleave=2",
+    "-C", "llvm-args=--disable-licm-promotion",
 ]
