@@ -13,6 +13,10 @@ path = "src/lib.rs"
 # (mirrors the `host` crate's rationale).
 input = { path = "../input", default-features = false, features = ["cli", "reth", "ethrex"] }
 input-stateless.workspace = true
+stateless-builder.workspace = true
+guest-common.workspace = true
+# ziskethone's zeg0 inputs, built from RPC.
+rust-input-gen = { workspace = true, optional = true }
 
 alloy-primitives.workspace = true
 zisk-sdk.workspace = true
@@ -36,4 +40,4 @@ walkdir.workspace = true
 [features]
 # ziskethone client for input generation (no C++). input-gen never calls the
 # native `run()`, so there's no `ziskethone-native-ffi` here.
-ziskethone = ["input/ziskethone"]
+ziskethone = ["input/ziskethone", "dep:rust-input-gen"]

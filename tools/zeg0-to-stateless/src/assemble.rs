@@ -16,8 +16,8 @@ use alloy_primitives::Bytes;
 use alloy_rlp::Encodable;
 use alloy_rpc_types_debug::ExecutionWitness;
 use anyhow::{ensure, Context, Result};
-use input_stateless::block_input::{self, BlockInput, ExecutionRequests};
-use input_stateless::native;
+use stateless_builder::block_input::{self, BlockInput, ExecutionRequests};
+use stateless_builder::native;
 use stateless_validator_common::guest::input::ProtocolFork;
 use tracing::info;
 
