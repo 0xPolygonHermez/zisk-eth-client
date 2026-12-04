@@ -1,0 +1,79 @@
+diff --git a/zisk/src/zisk_host.zig b/zisk/src/zisk_host.zig
+index 4d2f2d8..b471b0e 100644
+--- a/zisk/src/zisk_host.zig
++++ b/zisk/src/zisk_host.zig
+@@ -16,8 +16,8 @@
+ ///   zkvm_init / zkvm_deinit / _start — entrypoint and lifecycle
+ const std = @import("std");
+ 
+-/// Zisk zkVM UART — SYS_ADDR + 0x200 = 0xa0400000 + 0x200 (v1.1.0-alpha layout)
+-const ZISK_UART: *volatile u8 = @ptrFromInt(0xa0400200);
++/// Zisk zkVM UART — SYS_ADDR + 0x200 = 0xc0400000 + 0x200 (v1.5.0-alpha layout)
++const ZISK_UART: *volatile u8 = @ptrFromInt(0xc0400200);
+ 
+ // ── Runtime ───────────────────────────────────────────────────────────────────
+ 
+diff --git a/zisk/zisk.ld b/zisk/zisk.ld
+index f44d7cd..f004b7f 100644
+--- a/zisk/zisk.ld
++++ b/zisk/zisk.ld
+@@ -1,4 +1,12 @@
+-/* Linker script for Zisk zkVM (v1.4.0-alpha)
++/* Linker script for Zisk zkVM (v1.5.0-alpha)
++ *
++ * v1.5.0-alpha moved the map again: ROM 0x90000000 -> 0xa8000000, RAM
++ * 0xa0000000 -> 0xc0000000 (512MB by default), INPUT 0x10000000 -> 0x20000000,
++ * and the ZisK and float library RAM now sit right after OUTPUT (0xc0430000 -
++ * 0xc0470000), so general RAM starts at 0xc0470000 and runs to the end of RAM.
++ * ROM and RAM keep their lengths. The notes below describe the v1.4 map.
++ *
++ * (v1.4.0-alpha)
+  *
+  * v1.4.0-alpha moved the map: program ROM 0x80000000 -> 0x90000000, INPUT_ADDR
+  * 0x40000000 -> 0x10000000 (2GB input window), and reserved a ZisK library
+@@ -43,8 +51,8 @@ MEMORY
+      * ROM ends at ZISKLIB_ROM_ADDR (0x97e00000), RAM at ZISKLIB_RAM_ADDR
+      * (0xbffc0000). Excluding them here means an overrun fails the link rather
+      * than silently colliding with those libraries at runtime. */
+-    ROM (rx)  : ORIGIN = 0x90000000, LENGTH = 0x07E00000
+-    RAM (rw)  : ORIGIN = 0xa0430000, LENGTH = 0x1FB90000
++    ROM (rx)  : ORIGIN = 0xa8000000, LENGTH = 0x07E00000
++    RAM (rw)  : ORIGIN = 0xc0470000, LENGTH = 0x1FB90000
+ }
+ 
+ PHDRS
+@@ -123,7 +131,7 @@ SECTIONS
+      * ziskbuild/zisk_linker_script.ld, which also puts _init_stack_top at
+      * 0xa0400000. The previous "somewhere after .bss" placement left sp
+      * pointing into the middle of the heap. */
+-    PROVIDE(_init_stack_top = 0xa0400000);
++    PROVIDE(_init_stack_top = 0xc0400000);
+ 
+     /* Agnostic heap bounds used by zesu.o's allocator (src/zkvm/alt_fl_alloc.zig).
+      *
+@@ -154,7 +162,7 @@ SECTIONS
+      * at this point, so there are no forward references to resolve. */
+     . = ALIGN(8);
+     __zesu_heap_bottom = . + 16;                    /* heap starts after the two words below */
+-    __zesu_heap_top    = ORIGIN(RAM) + LENGTH(RAM); /* 0xbffc0000, below ZISKLIB_RAM_ADDR */
++    __zesu_heap_top    = ORIGIN(RAM) + LENGTH(RAM); /* 0xe0000000, the end of the 512MB RAM */
+     .zesu_heap_vars : {
+         ZKVM_HEAP_POS = .;
+         QUAD(__zesu_heap_bottom);
+@@ -178,12 +186,12 @@ SECTIONS
+      *    128KB OUTPUT region (OUTPUT_ADDR 0xa0410000 + OUTPUT_MAX_SIZE 0x20000).
+      *    Only the first 256 bytes are read back by the emulator, so a lower
+      *    origin silently "works" while .bss squats on reserved output space. */
+-    ASSERT(ORIGIN(RAM) >= 0xa0430000,
+-           "RAM must start at or after 0xa0430000 (end of the 128KB OUTPUT region)")
++    ASSERT(ORIGIN(RAM) >= 0xc0470000,
++           "RAM must start at or after 0xc0470000 (end of the ZisK library RAM)")
+     /* 3. The heap must stay below ZISKLIB_RAM_ADDR (0xbffc0000): ZisK library
+      *    scratch, then the float library's scratch space and stack. */
+-    ASSERT(__zesu_heap_top <= 0xbffc0000,
+-           "zesu heap must end at or below ZISKLIB_RAM_ADDR (0xbffc0000)")
++    ASSERT(__zesu_heap_top <= 0xe0000000,
++           "zesu heap must end at or below the end of RAM (0xe0000000)")
+     /* 4. Catch a heap that has collapsed to nothing (or inverted) — e.g. if .bss
+      *    ever grows past the end of RAM. */
+     ASSERT(__zesu_heap_bottom < __zesu_heap_top,
