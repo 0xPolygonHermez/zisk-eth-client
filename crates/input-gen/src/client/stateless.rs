@@ -1,18 +1,21 @@
 use std::path::Path;
 
 use anyhow::{Context, Result};
+use input_stateless::{StatelessClient, StatelessGuest};
 use zisk_sdk::ZiskStdin;
 
 use super::{sanitize_filename, InputGenClient};
 use crate::{common::StatelessFixture, provider::ProviderKind};
 
-impl InputGenClient for input::RethClient {
+/// Every stateless client writes the same inputs: RPC blocks, and EEST
+/// fixtures (which carry the stateless input verbatim).
+impl<G: StatelessGuest + 'static> InputGenClient for StatelessClient<G> {
     fn supported_providers(&self) -> &'static [ProviderKind] {
         &[ProviderKind::Eest, ProviderKind::Rpc]
     }
 
-    /// Writes `<name>.bin` (the guest stdin) and `<name>.output` (the expected
-    /// guest output, for checking a run).
+    /// Writes `<name>.bin` (the stateless input) and `<name>.output` (the
+    /// expected output, for checking a run).
     fn process_fixture(&self, fixture: &StatelessFixture, output_dir: &Path) -> Result<()> {
         // Written verbatim, without the decode check of `stdin_from_bytes`:
         // some fixtures are deliberately malformed inputs the guest must

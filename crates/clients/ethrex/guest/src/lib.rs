@@ -21,6 +21,3 @@ mod summary;
 pub use run::*;
 #[cfg(not(target_os = "zkvm"))]
 pub use summary::*;
-
-/// Size of the public output.
-pub const OUTPUT_SIZE: usize = ethrex_guest_ssz::OUTPUT_SIZE;

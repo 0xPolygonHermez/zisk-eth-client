@@ -1,7 +1,6 @@
 build
 target
 tmp
-/inputs
 *.log
 *zkevm-benchmark*
 zkevm-fixtures*

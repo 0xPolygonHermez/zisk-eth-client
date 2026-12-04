@@ -1,9 +1,9 @@
-//! Offline transcoder: reth stateless-validator `.bin` → ziskethone `ZEG0`
+//! Offline transcoder: stateless input `.bin` → ziskethone `ZEG0`
 //! input `.bin`, without any RPC.
 //!
-//! The reth and ziskethone inputs describe the *same* block execution: a block
+//! The stateless and ziskethone inputs describe the *same* block execution: a block
 //! plus its `debug_executionWitness` (state trie nodes, codes, ancestor
-//! headers). A committed reth `.bin` carries all of that, which lets us
+//! headers). A committed stateless `.bin` carries all of that, which lets us
 //! regenerate ziskethone inputs for blocks too old for a normal RPC to serve
 //! state.
 //!
@@ -15,8 +15,8 @@
 //! accesses.
 //!
 //! Pipeline:
-//!   1. Read the reth `.bin`'s single ZiskStdin frame: `schema_id || SSZ(StatelessInput)`.
-//!   2. `input_reth::decode` → alloy block + witness (the guest's own route).
+//!   1. Read the stateless `.bin`'s single ZiskStdin frame: `schema_id || SSZ(StatelessInput)`.
+//!   2. `input_stateless::decode` → alloy block + witness (the guest's own route).
 //!   3. Validate the block statelessly with reth (the guest's chain config).
 //!   4. Re-execute it under `RecordingDb` + `SlotRecorder` → accessed keys.
 //!   5. `rust_input_gen::assemble::sources_from_parts` → `OfflineSources`
@@ -38,8 +38,8 @@ use alloy_consensus::{BlockBody, Header, TxEnvelope};
 use alloy_eips::eip2718::{Decodable2718, Encodable2718};
 use alloy_primitives::{keccak256, map::B256IndexMap, Address, B256, U256};
 use input_core::first_frame;
-use input_reth::decode::{decode_stateless_input, DecodedInput};
-use input_reth::native::chain_config;
+use input_stateless::decode::{decode_stateless_input, DecodedInput};
+use input_stateless::native::chain_config;
 use reth_chainspec::ChainSpec;
 use reth_ethereum_primitives::{Block, TransactionSigned};
 use reth_evm::block::BlockExecutor;
@@ -64,13 +64,13 @@ use zisk_sdk::ZiskStdin;
 #[derive(Parser, Debug)]
 #[command(
     version,
-    about = "Transcode reth stateless-validator .bin files into ziskethone ZEG0 inputs (offline, no RPC)"
+    about = "Transcode stateless input .bin files into ziskethone ZEG0 inputs (offline, no RPC)"
 )]
 struct Cli {
-    /// A reth `.bin` file, or a directory of them.
+    /// A stateless input `.bin` file, or a directory of them.
     input: PathBuf,
 
-    /// Output directory for the generated `*_zec_ziskethone.bin` files.
+    /// Output directory for the generated `*_zec_zeg0.bin` files.
     #[arg(short, long)]
     output_dir: PathBuf,
 
@@ -79,7 +79,7 @@ struct Cli {
     chain: String,
 
     /// Keep the input file's own name for the output, instead of deriving
-    /// `<chain>_<block>_<txs>_<mgas>_zec_ziskethone.bin` from block metadata.
+    /// `<chain>_<block>_<txs>_<mgas>_zec_zeg0.bin` from block metadata.
     /// Required for corpora whose blocks share metadata — every EEST fixture
     /// is block 1, so the derived name collides across the whole corpus.
     #[arg(long)]
@@ -166,7 +166,7 @@ fn convert_file(in_path: &Path, cli: &Cli, claimed: &mut HashSet<PathBuf>) -> Re
         format!("{stem}.bin")
     } else {
         format!(
-            "{}_{}_{}_{}_zec_ziskethone.bin",
+            "{}_{}_{}_{}_zec_zeg0.bin",
             cli.chain.to_lowercase(),
             number,
             tx_count,

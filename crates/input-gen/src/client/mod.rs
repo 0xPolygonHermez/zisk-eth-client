@@ -5,8 +5,7 @@ use anyhow::Result;
 
 use crate::provider::ProviderKind;
 
-mod ethrex;
-mod reth;
+mod stateless;
 #[cfg(feature = "ziskethone")]
 mod ziskethone;
 
@@ -43,8 +42,8 @@ pub trait InputGenClient: input::ExecutionClient {
 // To add a client, see docs/adding-a-client.md.
 pub fn create_client(client: Client) -> Box<dyn InputGenClient> {
     match client {
-        Client::Reth => Box::new(input::RethClient),
-        Client::Ethrex => Box::new(input::EthrexClient),
+        Client::Reth => Box::new(input::RethClient::default()),
+        Client::Ethrex => Box::new(input::EthrexClient::default()),
         #[cfg(feature = "ziskethone")]
         Client::ZiskEthOne => Box::new(input::ZiskEthOneClient),
     }

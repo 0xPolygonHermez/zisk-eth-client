@@ -2,9 +2,8 @@
 
 Adding a client means creating its **guest program** (which produces the ELF the
 prover runs) and its **host code** (fetches blocks over RPC and wires up the
-CLI). The example below adds a client named `geth`; the existing `reth` and
-`ethrex` clients are working references with the same file layout (`ethrex`
-reuses reth's inputs, so its input crate only delegates to reth's).
+CLI). The example below adds a client named `geth`; `reth` and `ethrex` are
+working references (both read the stateless input).
 
 The guest comes in two patterns — pick the one that matches your client. The
 host code (the second half) is identical either way.
@@ -80,32 +79,37 @@ back to the upstream package once it supports that version.
 ## Host (fetches block data over RPC and wires up the CLI)
 
 Identical for both patterns. Each client's guest and input crates live together
-under `crates/clients/<client>/{guest,input}`; the input crate depends on
-`input-core` for the `ExecutionClient` trait, `RpcConfig`, and `BlockStats`, and
-on its sibling guest crate. The `input` crate is a thin, feature-gated aggregator
-that re-exports whichever clients are enabled.
+under `crates/clients/<client>/{guest,input}`. The `input` crate is a thin,
+feature-gated aggregator that re-exports whichever clients are enabled.
 
-1. **`crates/clients/geth/input/`** (new crate) — `Cargo.toml` depends on
-   `input-core.workspace = true`, the guest crate (for its input type or fetch
-   helper), and geth's own RPC deps:
-   ```toml
-   [dependencies]
-   input-core.workspace = true
-   guest-geth.workspace = true
-   # ...RPC deps as needed
-   ```
-   `src/lib.rs` defines a `GethClient` struct and `impl ExecutionClient` for it
-   (importing `ExecutionClient`/`RpcConfig`/`BlockStats` from `input_core`),
-   with these methods:
-   - `name()` → `"geth"` — used in output filenames and the default
-     `<client>-inputs` output dir. (The `--client` flag value comes from the
-     `Client` enum variant via its `clap::ValueEnum` derive, not from `name()`.)
-   - `display_name()` → `"Geth"` — used in logs.
-   - `from_rpc(config, block_number)` → fetch the block and witness over RPC,
-     build the guest input, and serialize it into a `ZiskStdin`. (Pattern B
-     clients usually fetch via the helper re-exported from their guest crate,
-     e.g. `guest_geth::fetch_block_and_witness`.)
-   - `run()`.
+1. **`crates/clients/geth/input/`** (new crate). What goes in it depends on the
+   input format the guest reads:
+   - **The stateless input** (execution-specs `stateless_ssz.py`, like reth and
+     ethrex): implement `StatelessGuest` and use
+     `StatelessClient`, which does fetching, input files, expected outputs and
+     input-gen. The guest reads them at its spec `revision()` (converted from
+     the committed inputs when it differs):
+     ```rust
+     use input_stateless::{StatelessClient, StatelessGuest};
+
+     #[derive(Default)]
+     pub struct Geth;
+     pub type GethClient = StatelessClient<Geth>;
+
+     impl StatelessGuest for Geth {
+         fn name(&self) -> &'static str { "geth" }
+         fn display_name(&self) -> &'static str { "Geth" }
+         fn run(&self) { guest_geth::run() }
+         fn emits_hints(&self) -> bool { true }
+     }
+     ```
+     Its `Cargo.toml` depends on `input-stateless.workspace = true` and the
+     guest crate.
+   - **Another format** (like ziskethone's `zeg0`): `impl ExecutionClient`
+     from `input_core` directly, with `name()`, `display_name()`,
+     `input_format()` (names the files and `inputs/<format>/`),
+     `from_rpc(config, block_number)` (fetch the block and build the input)
+     and `run()`.
 2. Root `Cargo.toml` `[workspace.dependencies]` — add the new crate (the
    `crates/clients/*/*` glob already makes it a workspace member):
    ```toml
@@ -131,23 +135,13 @@ that re-exports whichever clients are enabled.
    #[cfg(feature = "geth")]
    pub use input_geth::GethClient;
    ```
-6. **`bin/host/src/input_gen/client/geth.rs`** — `impl InputGenClient` for the
-   client:
-   ```rust
-   impl InputGenClient for input::GethClient {
-       fn supported_providers(&self) -> &'static [ProviderKind] {
-           &[ProviderKind::Rpc]
-       }
-   }
-   ```
-   Override `process_fixture` only if the client supports EEST fixtures (as `reth`
-   does).
-7. **`bin/host/src/input_gen/client/mod.rs`** — add `mod geth;`, then add the
-   `create_client` arm:
+6. **`crates/input-gen/src/client/mod.rs`** — add the `create_client` arm:
    ```rust
    Client::Geth => Box::new(input::GethClient::default()),
    ```
-8. **`bin/host/src/main.rs`** — map the client to its ELF:
+   A stateless client needs nothing else for input-gen. Another format also
+   needs an `impl InputGenClient` (see `ziskethone.rs` there).
+7. **`bin/host/src/main.rs`** — map the client to its ELF:
    ```rust
    Client::Geth => ELF_GETH,
    ```
@@ -163,14 +157,16 @@ each spot.
 #    Pattern A: cd bin/guests/stateless-validator-geth && cargo-zisk build --release
 #    Pattern B: run your client's own build (e.g. crates/clients/geth/guest/build-elf.sh)
 
-# 2. Generate input files from an RPC endpoint → geth-inputs/ (default <client>-inputs).
+# 2. Generate input files from an RPC endpoint → stateless-inputs/ (default
+#    <format>-inputs). A stateless client can skip this: inputs/stateless/ has
+#    committed ones.
 cargo run --release --bin input-gen -- -c geth rpc -u <RPC_URL> -b <block>
 
 # 3. Generate prover hints for those inputs (writes a .hints next to each .bin).
 RUSTFLAGS="--cfg zisk_hints" cargo build --release -p hints-gen
-./target/release/hints-gen -f geth-inputs/
+./target/release/hints-gen -f stateless-inputs/
 
-# 4. Run the stateless validator over the inputs.
+# 4. Run the stateless validator (default inputs: inputs/<format>/).
 cargo build -p host
-host stateless-validator -c geth -i geth-inputs/
+host stateless-validator -c geth -i stateless-inputs/
 ```
