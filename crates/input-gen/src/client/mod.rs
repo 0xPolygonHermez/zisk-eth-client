@@ -61,6 +61,7 @@ pub fn create_client(client: Client) -> Box<dyn InputGenClient> {
         Client::Ethrex => Box::new(input::EthrexClient::default()),
         #[cfg(feature = "ziskethone")]
         Client::ZiskEthOne => Box::new(input::ZiskEthOneClient),
+        Client::Prebuilt(guest) => Box::new(input::StatelessClient(guest)),
     }
 }
 

@@ -214,7 +214,7 @@ Then use the local binaries instead of the installed ones:
 | [**input-stateless**](crates/common/input-stateless/) | The execution-specs stateless input: its spec revisions, expected output and block facts, and `StatelessClient`, the `ExecutionClient` for every guest that reads it. No reth dependency |
 | [**stateless-builder**](crates/common/stateless-builder/) | Builds stateless inputs from RPC (re-executing with reth for what the RPC lacks) and decodes them back; used by input-gen and the tools |
 | [**input-reth**](crates/clients/reth/input/) / [**input-ethrex**](crates/clients/ethrex/input/) / [**input-ziskethone**](crates/clients/ziskethone/input/) | Per-client glue: a `StatelessGuest` impl for the stateless clients, ziskethone's native run |
-| [**input**](crates/input/) | Thin aggregator over `input-core` + the per-client crates; re-exports the `Client` enum and `create_client()`, feature-gated per client (`reth`/`ethrex`/`ziskethone`) |
+| [**input**](crates/input/) | The client registry: `Client` (the clients with code of their own, feature-gated: `reth`/`ethrex`/`ziskethone`, plus every prebuilt-ELF client in `PREBUILT`), `create_client()`, and `list_clients()` (`host list-clients`), which CI reads |
 
 ## Supported Chains
 

@@ -5,8 +5,33 @@ prover runs) and its **host code** (fetches blocks over RPC and wires up the
 CLI). The example below adds a client named `geth`; `reth` and `ethrex` are
 working references (both read the stateless input).
 
-The guest comes in two patterns — pick the one that matches your client. The
-host code (the second half) is identical either way.
+The CI and the bench need no edits for any client: they run every client
+`host list-clients` prints.
+
+## Prebuilt client — an ELF on the stateless input
+
+Use this when the guest is built outside this workspace (another language or
+toolchain) and reads the stateless input. It is data, not code:
+
+1. **`bin/guests/stateless-validator-geth/`** — the ELF at `elf/zec-geth.elf`,
+   a `build-elf.sh` that rebuilds it from pinned sources, and a README (with
+   its licence if it differs from this repository's).
+2. **`crates/input/src/prebuilt.rs`** — one entry in `PREBUILT`:
+   ```rust
+   PrebuiltGuest {
+       name: "geth",
+       display_name: "Geth",
+       revision: Revision::ForkSchemas,
+       elf: load_program!("zec-geth", "../../bin/guests/stateless-validator-geth/elf/zec-geth.elf"),
+   },
+   ```
+   If the guest reads another revision of the input, add it to
+   `input_stateless::revision`: a variant, and a module that converts the
+   committed inputs and computes the root the guest commits.
+
+Nothing else: the host, input-gen and CI pick it up from the list. A client
+with code of its own (a native run, hints, another input format) follows the
+two patterns below. Their host code (the second half) is identical either way.
 
 ## Guest program — Pattern A: Rust guest compiled by `cargo-zisk`
 
