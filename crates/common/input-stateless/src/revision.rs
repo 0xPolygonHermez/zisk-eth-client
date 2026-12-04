@@ -10,6 +10,8 @@
 
 use anyhow::Result;
 
+mod amsterdam_containers;
+
 /// Size of the public output: request root (32) | valid (1) | chain id
 /// (u64 LE) | schema id (u16 LE).
 pub const OUTPUT_SIZE: usize = 43;
@@ -21,6 +23,12 @@ pub enum Revision {
     /// the fork's own `NewPayloadRequest` shape. The revision inputs are built
     /// and committed in.
     ForkSchemas,
+    /// One schema id per fork, as [`Revision::ForkSchemas`], but always the
+    /// Amsterdam containers: before Amsterdam the payload also carries an
+    /// empty `block_access_list` and a zero `slot_number`, and the
+    /// `ExecutionRequests` the five Gloas lists. The fork id only picks the
+    /// rules.
+    AmsterdamContainers,
 }
 
 impl Revision {
@@ -28,6 +36,7 @@ impl Revision {
     pub fn convert(self, input: &[u8]) -> Result<Vec<u8>> {
         match self {
             Self::ForkSchemas => Ok(input.to_vec()),
+            Self::AmsterdamContainers => amsterdam_containers::convert(input),
         }
     }
 
@@ -35,9 +44,10 @@ impl Revision {
     /// `input` (already in this revision), when they differ from
     /// [`Revision::ForkSchemas`]' (`None` there). The rest of the output is
     /// the same in every revision.
-    pub fn root_and_schema(self, _input: &[u8]) -> Result<Option<([u8; 32], u16)>> {
+    pub fn root_and_schema(self, input: &[u8]) -> Result<Option<([u8; 32], u16)>> {
         match self {
             Self::ForkSchemas => Ok(None),
+            Self::AmsterdamContainers => amsterdam_containers::root_and_schema(input).map(Some),
         }
     }
 }
