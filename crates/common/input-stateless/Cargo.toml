@@ -9,6 +9,9 @@ input-core.workspace = true
 zisk-sdk.workspace = true
 anyhow.workspace = true
 stateless-validator-common = { workspace = true, features = ["std"] }
+libssz.workspace = true
+libssz-derive.workspace = true
+libssz-merkle.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true

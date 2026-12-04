@@ -100,6 +100,13 @@ ethrex-guest-crypto = { git = "https://github.com/lambdaclass/ethrex.git", rev =
 ethrex-guest-primitives = { git = "https://github.com/lambdaclass/ethrex.git", rev = "6084404684abbc1cf5f4a4671031c0cb1d7246ff", package = "primitives" }
 ethrex-guest-evm = { git = "https://github.com/lambdaclass/ethrex.git", rev = "6084404684abbc1cf5f4a4671031c0cb1d7246ff", package = "evm" }
 
+# SSZ, at the version stateless-validator-common uses (the input revisions
+# derive their types with it).
+libssz = "0.3.0"
+libssz-derive = "0.3.0"
+libssz-merkle = "0.3.0"
+libssz-types = "0.3.0"
+
 # common dependencies
 anyhow = "1.0"
 async-trait = "0.1"

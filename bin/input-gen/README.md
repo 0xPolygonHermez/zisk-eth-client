@@ -20,7 +20,7 @@ input-gen [OPTIONS] <COMMAND>
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| `-c, --client <CLIENT>` | Execution client: `reth`, `ethrex` (both write the stateless input) | `reth` |
+| `-c, --client <CLIENT>` | Execution client: `reth`, `ethrex`, `zesu` (all write the stateless input) | `reth` |
 | `-o, --output <PATH>` | Output folder | `<format>-inputs` (e.g. `stateless-inputs`) |
 
 ### Commands

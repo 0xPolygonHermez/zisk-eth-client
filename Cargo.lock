@@ -3742,6 +3742,9 @@ version = "0.15.0"
 dependencies = [
  "anyhow",
  "input-core",
+ "libssz",
+ "libssz-derive",
+ "libssz-merkle",
  "serde_json",
  "stateless-validator-common",
  "zisk-sdk",
