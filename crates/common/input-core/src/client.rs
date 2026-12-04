@@ -1,5 +1,4 @@
 use anyhow::{Context, Result};
-use async_trait::async_trait;
 use zisk_sdk::ZiskStdin;
 
 /// Headers are honored only by clients that support custom HTTP headers
@@ -78,11 +77,9 @@ impl BlockStats {
     }
 }
 
-// `async_trait` expands each `async fn` into one returning a boxed future, and
-// rustc >= 1.99's clippy flags that expansion as `double_must_use` (a `#[must_use]`
-// on a type already `#[must_use]`). It is the macro's code, not ours.
-#[allow(clippy::double_must_use)]
-#[async_trait]
+/// What the host needs from a client to run its guest on an input file:
+/// naming, the guest's view of the input, expected outputs and stats. Building
+/// inputs (from RPC or fixtures) is input-gen's.
 pub trait ExecutionClient: Send + Sync {
     /// Slug used for output filenames and the default `<client>-inputs` output
     /// dir (e.g. `"reth"`). Not the `--client` flag — that comes from the
@@ -99,15 +96,6 @@ pub trait ExecutionClient: Send + Sync {
     fn input_format(&self) -> &'static str {
         self.name()
     }
-
-    // `from_rpc` takes `&self` (it dispatches on the client instance), not the
-    // associated-fn form clippy's `wrong_self_convention` expects for `from_*`.
-    #[allow(clippy::wrong_self_convention)]
-    async fn from_rpc(
-        &self,
-        config: &RpcConfig,
-        block_number: u64,
-    ) -> Result<(ZiskStdin, BlockStats)>;
 
     fn run(&self);
 

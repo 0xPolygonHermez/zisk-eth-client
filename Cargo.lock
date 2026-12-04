@@ -3671,7 +3671,6 @@ name = "input-core"
 version = "0.15.0"
 dependencies = [
  "anyhow",
- "async-trait",
  "rayon",
  "tokio",
  "tracing",
@@ -3708,12 +3707,15 @@ dependencies = [
  "async-trait",
  "clap",
  "flate2",
+ "guest-common",
  "input",
  "input-stateless",
  "rayon",
  "reqwest 0.12.28",
+ "rust-input-gen",
  "serde",
  "serde_json",
+ "stateless-builder",
  "tar",
  "tempfile",
  "tokio",
@@ -3736,31 +3738,10 @@ dependencies = [
 name = "input-stateless"
 version = "0.15.0"
 dependencies = [
- "alloy-consensus",
- "alloy-eips",
- "alloy-genesis",
- "alloy-hardforks",
- "alloy-primitives",
- "alloy-provider",
- "alloy-rlp",
- "alloy-rpc-client",
- "alloy-rpc-types-debug",
- "alloy-rpc-types-engine",
- "alloy-rpc-types-eth",
- "alloy-transport-http",
  "anyhow",
- "async-trait",
- "guest-common",
  "input-core",
- "reth-chainspec",
- "reth-ethereum-primitives",
- "reth-evm-ethereum",
  "serde_json",
- "stateless 0.1.0 (git+https://github.com/agnusmor/stateless?rev=c42ae92851759fb65d95c40e92bfd9d668b5cbc6)",
  "stateless-validator-common",
- "tracing",
- "tries",
- "url",
  "zisk-sdk",
 ]
 
@@ -3768,14 +3749,9 @@ dependencies = [
 name = "input-ziskethone"
 version = "0.15.0"
 dependencies = [
- "anyhow",
- "async-trait",
- "guest-common",
  "guest-ziskethone",
  "input-core",
- "rust-input-gen",
  "tracing",
- "zisk-sdk",
  "ziskos",
 ]
 
@@ -7346,6 +7322,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "stateless-builder"
+version = "0.15.0"
+dependencies = [
+ "alloy-consensus",
+ "alloy-eips",
+ "alloy-genesis",
+ "alloy-hardforks",
+ "alloy-primitives",
+ "alloy-provider",
+ "alloy-rlp",
+ "alloy-rpc-client",
+ "alloy-rpc-types-debug",
+ "alloy-rpc-types-engine",
+ "alloy-rpc-types-eth",
+ "alloy-transport-http",
+ "anyhow",
+ "guest-common",
+ "input-core",
+ "input-stateless",
+ "reth-chainspec",
+ "reth-ethereum-primitives",
+ "reth-evm-ethereum",
+ "serde_json",
+ "stateless 0.1.0 (git+https://github.com/agnusmor/stateless?rev=c42ae92851759fb65d95c40e92bfd9d668b5cbc6)",
+ "stateless-validator-common",
+ "tracing",
+ "tries",
+ "url",
+ "zisk-sdk",
+]
+
+[[package]]
 name = "stateless-to-zeg0"
 version = "0.15.0"
 dependencies = [
@@ -7356,7 +7364,6 @@ dependencies = [
  "anyhow",
  "clap",
  "input-core",
- "input-stateless",
  "reth-chainspec",
  "reth-ethereum-primitives",
  "reth-evm",
@@ -7364,6 +7371,7 @@ dependencies = [
  "revm",
  "rust-input-gen",
  "stateless 0.1.0 (git+https://github.com/agnusmor/stateless?rev=c42ae92851759fb65d95c40e92bfd9d668b5cbc6)",
+ "stateless-builder",
  "stateless-validator-common",
  "tracing",
  "tracing-subscriber",
@@ -8999,7 +9007,7 @@ dependencies = [
  "anyhow",
  "clap",
  "input-core",
- "input-stateless",
+ "stateless-builder",
  "stateless-validator-common",
  "tokio",
  "tracing",

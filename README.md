@@ -18,7 +18,7 @@ zisk-eth-client/
 │   └── hints-gen/                       # Thin wrapper around `host::hints_gen`
 ├── crates/
 │   ├── clients/<client>/{guest,input}/  # Per-client validation library and input generation
-│   ├── common/                          # Client-agnostic code (`input-core`, `input-stateless`, `guest-common`)
+│   ├── common/                          # Client-agnostic code (`input-core`, `input-stateless`, `stateless-builder`, `guest-common`)
 │   └── input/                           # Aggregator over the per-client input crates
 ├── inputs/<format>/                     # Committed test inputs: `stateless/` (reth, ethrex), `zeg0/` (ziskethone)
 ├── tools/                               # Offline input transcoders (see Tools)
@@ -211,8 +211,9 @@ Then use the local binaries instead of the installed ones:
 | [**guest-reth**](crates/clients/reth/guest/) | Core reth validation library: crypto, validation logic, input types |
 | [**guest-ethrex**](crates/clients/ethrex/guest/) | ethrex guest v2's ZisK glue (crypto bridge, allocator) and its expected output |
 | [**input-core**](crates/common/input-core/) | Client-agnostic core: the `ExecutionClient` trait, `RpcConfig`, `BlockStats`, and native hints generation |
-| [**input-stateless**](crates/common/input-stateless/) | The execution-specs stateless input: building it from RPC, decoding it, its spec revisions, and `StatelessClient`, the `ExecutionClient` for every guest that reads it |
-| [**input-reth**](crates/clients/reth/input/) / [**input-ethrex**](crates/clients/ethrex/input/) / [**input-ziskethone**](crates/clients/ziskethone/input/) | Per-client glue: a `StatelessGuest` impl for the stateless clients, ziskethone's own `zeg0` input generation |
+| [**input-stateless**](crates/common/input-stateless/) | The execution-specs stateless input: its spec revisions, expected output and block facts, and `StatelessClient`, the `ExecutionClient` for every guest that reads it. No reth dependency |
+| [**stateless-builder**](crates/common/stateless-builder/) | Builds stateless inputs from RPC (re-executing with reth for what the RPC lacks) and decodes them back; used by input-gen and the tools |
+| [**input-reth**](crates/clients/reth/input/) / [**input-ethrex**](crates/clients/ethrex/input/) / [**input-ziskethone**](crates/clients/ziskethone/input/) | Per-client glue: a `StatelessGuest` impl for the stateless clients, ziskethone's native run |
 | [**input**](crates/input/) | Thin aggregator over `input-core` + the per-client crates; re-exports the `Client` enum and `create_client()`, feature-gated per client (`reth`/`ethrex`/`ziskethone`) |
 
 ## Supported Chains

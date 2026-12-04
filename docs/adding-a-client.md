@@ -107,9 +107,8 @@ feature-gated aggregator that re-exports whichever clients are enabled.
      guest crate.
    - **Another format** (like ziskethone's `zeg0`): `impl ExecutionClient`
      from `input_core` directly, with `name()`, `display_name()`,
-     `input_format()` (names the files and `inputs/<format>/`),
-     `from_rpc(config, block_number)` (fetch the block and build the input)
-     and `run()`.
+     `input_format()` (names the files and `inputs/<format>/`) and `run()`.
+     Building its inputs from RPC goes in input-gen (step 6).
 2. Root `Cargo.toml` `[workspace.dependencies]` — add the new crate (the
    `crates/clients/*/*` glob already makes it a workspace member):
    ```toml
@@ -140,7 +139,8 @@ feature-gated aggregator that re-exports whichever clients are enabled.
    Client::Geth => Box::new(input::GethClient::default()),
    ```
    A stateless client needs nothing else for input-gen. Another format also
-   needs an `impl InputGenClient` (see `ziskethone.rs` there).
+   needs an `impl InputGenClient` with its `from_rpc` (see `ziskethone.rs`
+   there).
 7. **`bin/host/src/main.rs`** — map the client to its ELF:
    ```rust
    Client::Geth => ELF_GETH,

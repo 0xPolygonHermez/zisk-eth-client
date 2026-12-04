@@ -1,16 +1,14 @@
 //! The [`ExecutionClient`] for any guest that reads the stateless input.
 
-use anyhow::{Context, Result};
-use async_trait::async_trait;
+use anyhow::Result;
 use zisk_sdk::ZiskStdin;
 
-use guest_common::chain::chain_name;
-use input_core::{first_frame, BlockStats, ExecutionClient, InputStats, RpcConfig};
+use input_core::{first_frame, ExecutionClient, InputStats};
 
-use crate::{revision::OUTPUT_SIZE, rpc, summary, BlockInput, InputSummary, Revision};
+use crate::{revision::OUTPUT_SIZE, summary, InputSummary, Revision};
 
 /// What sets one stateless guest apart from another. [`StatelessClient`]
-/// does the rest: fetching, converting, expected outputs and stats.
+/// does the rest: converting inputs, expected outputs and stats.
 pub trait StatelessGuest: Send + Sync {
     /// See [`ExecutionClient::name`].
     fn name(&self) -> &'static str;
@@ -66,7 +64,6 @@ impl<G: StatelessGuest> StatelessClient<G> {
     }
 }
 
-#[async_trait]
 impl<G: StatelessGuest> ExecutionClient for StatelessClient<G> {
     fn name(&self) -> &'static str {
         self.0.name()
@@ -78,15 +75,6 @@ impl<G: StatelessGuest> ExecutionClient for StatelessClient<G> {
 
     fn input_format(&self) -> &'static str {
         "stateless"
-    }
-
-    async fn from_rpc(
-        &self,
-        config: &RpcConfig,
-        block_number: u64,
-    ) -> Result<(ZiskStdin, BlockStats)> {
-        let input = rpc::fetch_block_input(config, block_number).await?;
-        stdin_from_input(&input)
     }
 
     fn run(&self) {
@@ -141,35 +129,6 @@ impl<G: StatelessGuest> ExecutionClient for StatelessClient<G> {
 /// and not the all-zero failure output.
 fn is_success_output(output: &[u8]) -> bool {
     output.len() == OUTPUT_SIZE && output.iter().any(|&b| b != 0)
-}
-
-/// Wrap stateless input bytes as a single-frame stdin. The bytes are decoded
-/// first so a malformed input fails here, not in the guest.
-pub fn stdin_from_bytes(input: &[u8]) -> Result<ZiskStdin> {
-    InputSummary::decode(input)
-        .map_err(|err| anyhow::anyhow!("invalid stateless input: {err:?}"))?;
-    let stdin = ZiskStdin::new();
-    stdin.write_slice(input);
-    Ok(stdin)
-}
-
-/// Stdin plus block stats for an input built by
-/// [`crate::block_input::build_block_input`].
-pub fn stdin_from_input(input: &BlockInput) -> Result<(ZiskStdin, BlockStats)> {
-    let stdin = stdin_from_bytes(&input.stateless_input_bytes)
-        .with_context(|| format!("block {}", input.block_number))?;
-    Ok((stdin, input.block_stats()))
-}
-
-impl BlockInput {
-    pub fn block_stats(&self) -> BlockStats {
-        BlockStats {
-            chain_name: chain_name(self.chain_id),
-            block_number: self.block_number,
-            tx_count: self.tx_count,
-            gas_used: self.gas_used,
-        }
-    }
 }
 
 #[cfg(test)]

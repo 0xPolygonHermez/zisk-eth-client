@@ -11,13 +11,28 @@ mod ziskethone;
 
 pub use input::Client;
 
-/// Extends [`input::ExecutionClient`] with input-gen-specific capabilities:
-/// provider compatibility and fixture processing.
+/// Extends [`input::ExecutionClient`] with building inputs: from RPC, and
+/// from fixtures for the providers that have them.
 ///
 /// Clients that don't support fixture-based providers (e.g. EEST) get the
 /// default-bail `process_fixture` impl. The `supports_provider` check is the
 /// real guard — callers should consult it before invoking `process_fixture`.
+// `async_trait` expands each `async fn` into one returning a boxed future, and
+// rustc >= 1.99's clippy flags that expansion as `double_must_use` (a `#[must_use]`
+// on a type already `#[must_use]`). It is the macro's code, not ours.
+#[allow(clippy::double_must_use)]
+#[async_trait::async_trait]
 pub trait InputGenClient: input::ExecutionClient {
+    /// Fetch a block over RPC and build this client's input for it.
+    // `from_rpc` takes `&self` (it dispatches on the client instance), not the
+    // associated-fn form clippy's `wrong_self_convention` expects for `from_*`.
+    #[allow(clippy::wrong_self_convention)]
+    async fn from_rpc(
+        &self,
+        config: &input::RpcConfig,
+        block_number: u64,
+    ) -> Result<(zisk_sdk::ZiskStdin, input::BlockStats)>;
+
     /// Which provider types this client supports.
     fn supported_providers(&self) -> &'static [ProviderKind];
 

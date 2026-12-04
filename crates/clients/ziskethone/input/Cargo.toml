@@ -1,6 +1,6 @@
 [package]
 name = "input-ziskethone"
-description = ""
+description = "The ziskethone guest on its zeg0 input"
 version.workspace = true
 edition.workspace = true
 
@@ -10,16 +10,9 @@ native-ffi = ["guest-ziskethone/native-ffi"]
 
 [dependencies]
 input-core.workspace = true
-guest-common.workspace = true
 guest-ziskethone = { workspace = true }
-zisk-sdk.workspace = true
 ziskos.workspace = true
-
-async-trait.workspace = true
-anyhow.workspace = true
 tracing.workspace = true
-
-rust-input-gen.workspace = true
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(zisk_hints)'] }

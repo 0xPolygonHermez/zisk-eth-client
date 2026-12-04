@@ -11,7 +11,7 @@ publish = false
 
 [dependencies]
 input-core.workspace = true
-input-stateless.workspace = true
+stateless-builder.workspace = true
 rust-input-gen.workspace = true
 zisk-sdk.workspace = true
 stateless.workspace = true

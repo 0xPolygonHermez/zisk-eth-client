@@ -16,7 +16,7 @@
 //!
 //! Pipeline:
 //!   1. Read the stateless `.bin`'s single ZiskStdin frame: `schema_id || SSZ(StatelessInput)`.
-//!   2. `input_stateless::decode` → alloy block + witness (the guest's own route).
+//!   2. `stateless_builder::decode` → alloy block + witness (the guest's own route).
 //!   3. Validate the block statelessly with reth (the guest's chain config).
 //!   4. Re-execute it under `RecordingDb` + `SlotRecorder` → accessed keys.
 //!   5. `rust_input_gen::assemble::sources_from_parts` → `OfflineSources`
@@ -38,8 +38,6 @@ use alloy_consensus::{BlockBody, Header, TxEnvelope};
 use alloy_eips::eip2718::{Decodable2718, Encodable2718};
 use alloy_primitives::{keccak256, map::B256IndexMap, Address, B256, U256};
 use input_core::first_frame;
-use input_stateless::decode::{decode_stateless_input, DecodedInput};
-use input_stateless::native::chain_config;
 use reth_chainspec::ChainSpec;
 use reth_ethereum_primitives::{Block, TransactionSigned};
 use reth_evm::block::BlockExecutor;
@@ -56,6 +54,8 @@ use rust_input_gen::assemble::{rpc_block, sources_from_parts};
 use rust_input_gen::offline::{encode_binary, OfflineSources};
 use rust_input_gen::state_root::Accessed;
 use stateless::{recover_block, ExecutionWitness, Genesis, StatelessTrie};
+use stateless_builder::decode::{decode_stateless_input, DecodedInput};
+use stateless_builder::native::chain_config;
 use stateless_tries::zeth::SparseState;
 use stateless_tries::WitnessDbError;
 use stateless_validator_common::guest::input::ProtocolFork;

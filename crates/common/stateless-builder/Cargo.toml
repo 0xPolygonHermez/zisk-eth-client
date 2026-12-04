@@ -1,0 +1,41 @@
+[package]
+name = "stateless-builder"
+description = "Builds the stateless input from block data and RPC (re-executing with reth for what the RPC lacks), and decodes it back"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+input-core.workspace = true
+input-stateless.workspace = true
+guest-common.workspace = true
+zisk-sdk.workspace = true
+
+anyhow.workspace = true
+tracing.workspace = true
+
+alloy-consensus = { workspace = true, features = ["std"] }
+alloy-eips.workspace = true
+alloy-genesis.workspace = true
+alloy-hardforks.workspace = true
+alloy-primitives.workspace = true
+alloy-provider.workspace = true
+alloy-rlp.workspace = true
+alloy-rpc-client.workspace = true
+alloy-rpc-types-debug.workspace = true
+alloy-rpc-types-engine.workspace = true
+alloy-rpc-types-eth.workspace = true
+alloy-transport-http.workspace = true
+url.workspace = true
+
+stateless-validator-common = { workspace = true, features = ["std"] }
+
+# Native re-execution (requests recovery and block check)
+stateless.workspace = true
+stateless-tries.workspace = true
+reth-chainspec.workspace = true
+reth-ethereum-primitives.workspace = true
+reth-evm-ethereum.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+alloy-eips = { workspace = true, features = ["sha2"] }
