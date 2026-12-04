@@ -27,6 +27,11 @@ impl ExecutionClient for ZiskEthOneClient {
         "ZiskEthOne"
     }
 
+    /// ziskethone's own container (`ZEG0` magic).
+    fn input_format(&self) -> &'static str {
+        "zeg0"
+    }
+
     async fn from_rpc(
         &self,
         config: &RpcConfig,

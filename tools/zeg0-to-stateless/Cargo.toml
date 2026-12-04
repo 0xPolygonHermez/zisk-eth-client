@@ -1,15 +1,15 @@
 [package]
-name = "ziskethone-to-reth"
+name = "zeg0-to-stateless"
 description = "Transcode ziskethone ZEG0 inputs back into reth stateless-validator inputs"
 version.workspace = true
 edition.workspace = true
 
-# A workspace member: this tool produces stateless inputs through input-reth
-# (tools/reth-to-ziskethone decodes them the other way, also through input-reth).
+# A workspace member: this tool produces stateless inputs through input-stateless
+# (tools/stateless-to-zeg0 decodes them the other way, also through input-stateless).
 
 [dependencies]
 input-core.workspace = true
-input-reth.workspace = true
+input-stateless.workspace = true
 stateless-validator-common = { workspace = true, features = ["std"] }
 
 alloy-consensus.workspace = true

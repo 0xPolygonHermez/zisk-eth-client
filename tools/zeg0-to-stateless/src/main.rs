@@ -1,6 +1,6 @@
-//! ziskethone ZEG0 `.bin` → reth stateless-validator `.bin`.
+//! ziskethone ZEG0 `.bin` → stateless input `.bin`.
 //!
-//! The ZEG0 container carries the expensive half of a reth input — the pre-state
+//! The ZEG0 container carries the expensive half of a stateless input — the pre-state
 //! witness — but not the current block's execution outputs, which the guest
 //! recomputes. Those come from one `eth_getBlockByNumber`, served by any full
 //! node. That is the point: `input-gen rpc` needs `debug_executionWitness`,
@@ -22,13 +22,13 @@ use clap::Parser;
 use tracing::{info, warn};
 use tracing_subscriber::EnvFilter;
 
-use input_reth::RethClient;
+use input_stateless::stdin_from_input;
 use stateless_validator_common::guest::StatelessInput;
 
 #[derive(Parser, Debug)]
 #[command(
     version,
-    about = "Transcode ziskethone ZEG0 inputs into reth stateless-validator inputs"
+    about = "Transcode ziskethone ZEG0 inputs into stateless inputs"
 )]
 struct Cli {
     /// A ziskethone `.bin` file, or a directory of them.
@@ -39,7 +39,7 @@ struct Cli {
     #[arg(short = 'u', long, required_unless_present = "check_only")]
     rpc_url: Option<String>,
 
-    /// Output directory for the generated `*_zec_reth.bin` files.
+    /// Output directory for the generated `*_zec_stateless.bin` files.
     #[arg(short, long, required_unless_present = "check_only")]
     output_dir: Option<PathBuf>,
 
@@ -52,11 +52,11 @@ struct Cli {
     #[arg(long, default_value_t = false)]
     check_only: bool,
 
-    /// Also diff the rebuilt witness against a real reth `.bin` for the same
+    /// Also diff the rebuilt witness against a real stateless `.bin` for the same
     /// block (a file, or a directory searched by block number). Offline. Every
     /// rebuilt trie node must appear in the reference witness.
     #[arg(long)]
-    compare_reth: Option<PathBuf>,
+    compare_stateless: Option<PathBuf>,
 }
 
 #[tokio::main]
@@ -93,7 +93,13 @@ async fn main() -> Result<()> {
 
     let mut failures = 0usize;
     for path in &inputs {
-        let result = process(path, cli.compare_reth.as_deref(), emit.as_ref(), &cli.chain).await;
+        let result = process(
+            path,
+            cli.compare_stateless.as_deref(),
+            emit.as_ref(),
+            &cli.chain,
+        )
+        .await;
         if let Err(e) = result {
             failures += 1;
             warn!("err {}: {e:#}", path.display());
@@ -120,9 +126,9 @@ fn collect_inputs(path: &Path) -> Result<Vec<PathBuf>> {
     }
 }
 
-/// Read the witness state nodes out of a reth stateless-validator `.bin`. The
+/// Read the witness state nodes out of a stateless input `.bin`. The
 /// container is one `ZiskStdin` slice holding `schema_id || SSZ(StatelessInput)`.
-fn reth_witness_state(path: &Path) -> Result<Vec<Vec<u8>>> {
+fn stateless_witness_state(path: &Path) -> Result<Vec<Vec<u8>>> {
     let buf = fs::read(path).with_context(|| format!("reading {}", path.display()))?;
     let stateless_input_bytes = input_core::first_frame(&buf)
         .with_context(|| format!("{} has no input frame", path.display()))?;
@@ -140,7 +146,7 @@ fn reth_witness_state(path: &Path) -> Result<Vec<Vec<u8>>> {
 /// need not hold: `debug_executionWitness` can reveal nodes the guest's trie
 /// walk never reaches.
 fn compare(rebuilt: &zeg0::trie::Rebuilt, reference_path: &Path, block: u64) -> Result<()> {
-    let reference = reth_witness_state(reference_path)?;
+    let reference = stateless_witness_state(reference_path)?;
     let have: std::collections::HashSet<&[u8]> = reference.iter().map(|b| b.as_slice()).collect();
     let missing = rebuilt
         .state
@@ -163,7 +169,7 @@ fn compare(rebuilt: &zeg0::trie::Rebuilt, reference_path: &Path, block: u64) -> 
     Ok(())
 }
 
-/// Locate the reth `.bin` for `block` — either the given file, or a directory
+/// Locate the stateless `.bin` for `block` — either the given file, or a directory
 /// entry whose name carries that block number.
 fn reference_for(path: &Path, block: u64) -> Result<PathBuf> {
     if path.is_file() {
@@ -178,16 +184,21 @@ fn reference_for(path: &Path, block: u64) -> Result<PathBuf> {
                 .and_then(|n| n.to_str())
                 .is_some_and(|n| n.contains(&needle) && n.ends_with(".bin"))
         })
-        .ok_or_else(|| anyhow!("no reth input for block {block} under {}", path.display()))
+        .ok_or_else(|| {
+            anyhow!(
+                "no stateless input for block {block} under {}",
+                path.display()
+            )
+        })
 }
 
 /// Decode, rebuild the pre-state trie, and verify it against the anchor the
 /// container carries — then, if `emit` is set, fetch the header and write the
-/// reth input. The verify step is unconditional: a reconstruction that does not
+/// stateless input. The verify step is unconditional: a reconstruction that does not
 /// hash back to the parent state root never reaches the emit stage.
 async fn process<P: Provider>(
     in_path: &Path,
-    compare_reth: Option<&Path>,
+    compare_stateless: Option<&Path>,
     emit: Option<&(P, PathBuf)>,
     chain: &str,
 ) -> Result<()> {
@@ -208,7 +219,7 @@ async fn process<P: Provider>(
         rebuilt.root
     );
 
-    if let Some(dir) = compare_reth {
+    if let Some(dir) = compare_stateless {
         compare(&rebuilt, &reference_for(dir, block)?, block)?;
     }
 
@@ -219,7 +230,7 @@ async fn process<P: Provider>(
     let header = fetch_header(provider, block).await?;
     let chain_id = provider.get_chain_id().await.context("eth_chainId")?;
     let out_path = out_dir.join(format!(
-        "{}_{}_{}_{}_zec_reth.bin",
+        "{}_{}_{}_{}_zec_stateless.bin",
         chain.to_lowercase(),
         block,
         zeg.transactions.len(),
@@ -227,15 +238,10 @@ async fn process<P: Provider>(
     ));
 
     let input = assemble::build_block_input(&zeg, header, rebuilt.state, rebuilt.keys, chain_id)?;
-    let (stdin, _) = RethClient
-        .stdin_from_input(&input)
-        .context("building the reth ZiskStdin")?;
+    let (stdin, _) = stdin_from_input(&input).context("building the stateless ZiskStdin")?;
     stdin
         .save(&out_path)
         .with_context(|| format!("writing {}", out_path.display()))?;
-    let expected_path = out_path.with_extension("output");
-    fs::write(&expected_path, &input.stateless_output_bytes)
-        .with_context(|| format!("writing {}", expected_path.display()))?;
 
     info!("ok  {} -> {}", in_path.display(), out_path.display());
     Ok(())

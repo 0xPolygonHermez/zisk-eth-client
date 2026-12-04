@@ -1,80 +1,5 @@
-//! Block-level facts decoded from a stateless input, for logging and
-//! for the host's input statistics. Decoding the input twice (here and inside
-//! the validator) is cheap relative to block execution.
-
-use stateless_validator_common::{
-    guest::{
-        input::{new_payload_request::NewPayloadRequest, ProtocolFork},
-        Error, StatelessInput, StatelessValidationResult,
-    },
-    HashTreeRoot as _, Sha2Hasher, SszEncode as _,
-};
-
-/// The output a successful validation of `input` must produce: the SSZ
-/// `StatelessValidationResult` with the payload request root, the chain id
-/// and the schema id of the input. Host-side helper (it decodes the input).
-pub fn expected_output(input: &[u8]) -> Result<Vec<u8>, Error> {
-    let (fork, input) = StatelessInput::from_schema_prefixed_ssz(input)?;
-    Ok(StatelessValidationResult {
-        new_payload_request_root: input.new_payload_request.hash_tree_root(&Sha2Hasher),
-        successful_validation: true,
-        chain_id: input.chain_id,
-        schema_id: fork.schema_id(),
-    }
-    .to_ssz())
-}
-
-/// `(block_hash, gas_used, tx_count)` of any `NewPayloadRequest*` variant: the
-/// execution payload structs share these fields but not a trait.
-macro_rules! payload_facts {
-    ($request:expr) => {{
-        let payload = &$request.execution_payload;
-        (
-            payload.block_hash,
-            payload.gas_used,
-            payload.transactions.len(),
-        )
-    }};
-}
-
-#[derive(Debug, Clone, Copy)]
-pub struct InputSummary {
-    pub fork: ProtocolFork,
-    pub chain_id: u64,
-    pub block_number: u64,
-    pub block_hash: [u8; 32],
-    pub timestamp: u64,
-    pub gas_used: u64,
-    pub tx_count: usize,
-}
-
-impl InputSummary {
-    /// Decode the summary from schema-prefixed SSZ input bytes.
-    pub fn decode(input: &[u8]) -> Result<Self, Error> {
-        let (fork, input) = StatelessInput::from_schema_prefixed_ssz(input)?;
-        Ok(Self::from_input(fork, &input))
-    }
-
-    pub fn from_input(fork: ProtocolFork, input: &StatelessInput) -> Self {
-        let request = &input.new_payload_request;
-        let (block_hash, gas_used, tx_count) = match request {
-            NewPayloadRequest::Bellatrix(r) => payload_facts!(r),
-            NewPayloadRequest::Capella(r) => payload_facts!(r),
-            NewPayloadRequest::Deneb(r) => payload_facts!(r),
-            NewPayloadRequest::ElectraFulu(r) => payload_facts!(r),
-            NewPayloadRequest::Gloas(r) => payload_facts!(r),
-        };
-        Self {
-            fork,
-            chain_id: input.chain_id,
-            block_number: request.block_number(),
-            block_hash,
-            timestamp: request.timestamp(),
-            gas_used,
-            tx_count,
-        }
-    }
-}
+//! Block facts peeked from a stateless input, for the guest's log line. The
+//! host decodes inputs with `input_stateless::InputSummary`.
 
 /// Block facts read straight from the stateless input bytes, without
 /// decoding it: a handful of integer reads at fixed SSZ offsets. For logging
@@ -167,25 +92,13 @@ mod tests {
     #[test]
     fn peek_matches_full_decode() {
         let input = smoke_input();
-        let full = InputSummary::decode(&input).unwrap();
+        let full = input_stateless::InputSummary::decode(&input).unwrap();
         let peek = InputPeek::peek(&input).unwrap();
         assert_eq!(peek.chain_id, full.chain_id);
         assert_eq!(peek.block_number, full.block_number);
         assert_eq!(peek.gas_used, full.gas_used);
         assert_eq!(peek.tx_count, full.tx_count);
         assert_eq!(full.block_number, 1);
-    }
-
-    #[test]
-    fn expected_output_matches_fixture() {
-        let json: serde_json::Value =
-            serde_json::from_str(include_str!("../testdata/guest-smoke.json")).unwrap();
-        let hex = json["statelessOutputBytes"].as_str().unwrap();
-        let expected: Vec<u8> = (2..hex.len())
-            .step_by(2)
-            .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
-            .collect();
-        assert_eq!(expected_output(&smoke_input()).unwrap(), expected);
     }
 
     #[test]
