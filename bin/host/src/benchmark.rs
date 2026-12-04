@@ -223,6 +223,17 @@ impl BenchmarkRunner {
         }
     }
 
+    /// The stdin the guest runs on for `input_file`: the file as this
+    /// client's guest reads it (see `ExecutionClient::guest_stdin`).
+    fn guest_stdin(&self, input_file: Option<&Path>) -> Result<Option<ZiskStdin>> {
+        input_file
+            .map(|file| {
+                let stdin = ZiskStdin::from_file(file).context("Failed to load input file")?;
+                self.native_client.guest_stdin(stdin)
+            })
+            .transpose()
+    }
+
     /// Block stats for the report, decoded from the input file itself.
     ///
     /// `None` in `--hints` mode (the work file is a hints stream, not an input)
@@ -323,7 +334,10 @@ impl BenchmarkRunner {
                 let (input_file, hints_file) = self.prepare_sources(work_file)?;
                 let mut metrics = self
                     .zisk_client
-                    .execute(input_file.as_deref(), hints_file.as_deref())
+                    .execute(
+                        self.guest_stdin(input_file.as_deref())?,
+                        hints_file.as_deref(),
+                    )
                     .await?;
                 self.check_output(input_file.as_deref(), &metrics)?;
                 if let Some(stats) = self.input_stats(work_file) {
@@ -364,7 +378,10 @@ impl BenchmarkRunner {
                 let (input_file, hints_file) = self.prepare_sources(work_file)?;
                 let metrics = self
                     .zisk_client
-                    .verify_constraints(input_file.as_deref(), hints_file.as_deref())
+                    .verify_constraints(
+                        self.guest_stdin(input_file.as_deref())?,
+                        hints_file.as_deref(),
+                    )
                     .await?;
                 self.check_output(input_file.as_deref(), &metrics)?;
                 let elapsed = metrics.duration.as_secs_f64();

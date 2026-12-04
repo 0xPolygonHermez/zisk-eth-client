@@ -1,5 +1,5 @@
 [package]
-name = "reth-to-ziskethone"
+name = "stateless-to-zeg0"
 description = "Transcode reth stateless-validator inputs into ziskethone ZEG0 inputs (offline)"
 version.workspace = true
 edition.workspace = true
@@ -11,7 +11,7 @@ publish = false
 
 [dependencies]
 input-core.workspace = true
-input-reth.workspace = true
+input-stateless.workspace = true
 rust-input-gen.workspace = true
 zisk-sdk.workspace = true
 stateless.workspace = true

@@ -65,11 +65,32 @@ build_guest_elf() {
   return 1
 }
 
+# ziskemu runs a guest on a file, so write each input as the client's guest
+# reads it (the host converts on the fly; for most clients it is the file
+# itself). Echo the file to emulate (nothing on failure).
+guest_input() {
+  local client="$1" input="$2"
+  local out="$OUTDIR/inputs/${client}_$(basename "$input")"
+  mkdir -p "$OUTDIR/inputs"
+  local tool
+  if [[ -f bin/input-gen/src/bin/guest-input.rs ]]; then
+    tool="target/release/guest-input"
+    [[ -x "$tool" ]] || cargo build --release -p input-gen --features ziskethone --bin guest-input >&2 || return 1
+    "$tool" -c "$client" "$input" "$out" >&2 || return 1
+  else
+    out="$input"
+  fi
+  echo "$out"
+}
+
 for client in reth ethrex ziskethone; do
-  guest_dir="bin/guests/stateless-validator-${client}"
-  # ethrex reads the reth guest's inputs (same format).
-  input_dir="$guest_dir/inputs"
-  [[ "$client" == "ethrex" ]] && input_dir="bin/guests/stateless-validator-reth/inputs"
+  # Inputs live by format: ziskethone reads zeg0, every other client the
+  # stateless input.
+  format=stateless old_owner=reth
+  [[ "$client" == "ziskethone" ]] && format=zeg0 old_owner=ziskethone
+  input_dir="inputs/${format}"
+  # A base branch from before inputs/ keeps them next to a guest.
+  [[ -d "$input_dir" ]] || input_dir="bin/guests/stateless-validator-${old_owner}/inputs"
 
   echo "::group::Build ${client} guest ELF"
   # Tolerate failure: a client/guest that is new in this PR won't build on the
@@ -85,6 +106,10 @@ for client in reth ethrex ziskethone; do
     input=$(ls "$input_dir"/mainnet_"${block}"_*.bin 2>/dev/null | head -n1 || true)
     if [[ -z "$input" || ! -f "$input" ]]; then
       echo "WARNING: no input file for ${client} block ${block}; skipping" >&2
+      continue
+    fi
+    if ! input="$(guest_input "$client" "$input")"; then
+      echo "WARNING: could not write the ${client} guest input for block ${block}; skipping" >&2
       continue
     fi
     echo "::group::Emulate ${client} ${block}"

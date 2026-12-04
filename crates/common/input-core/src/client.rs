@@ -92,6 +92,14 @@ pub trait ExecutionClient: Send + Sync {
     /// Display name used in logs (e.g. `"Reth"`).
     fn display_name(&self) -> &'static str;
 
+    /// The input format this client's files are in. Clients that read the
+    /// same format share input files: it names them
+    /// (`<chain>_<block>_..._zec_<format>.bin`) and their folder
+    /// (`inputs/<format>/`).
+    fn input_format(&self) -> &'static str {
+        self.name()
+    }
+
     // `from_rpc` takes `&self` (it dispatches on the client instance), not the
     // associated-fn form clippy's `wrong_self_convention` expects for `from_*`.
     #[allow(clippy::wrong_self_convention)]
@@ -102,6 +110,13 @@ pub trait ExecutionClient: Send + Sync {
     ) -> Result<(ZiskStdin, BlockStats)>;
 
     fn run(&self);
+
+    /// The stdin this client's guest reads, made from an input file's. The
+    /// input itself for most clients; overridden by clients that share another
+    /// client's input files but read them in another encoding.
+    fn guest_stdin(&self, stdin: ZiskStdin) -> Result<ZiskStdin> {
+        Ok(stdin)
+    }
 
     /// Decode the block-level stats out of an input built by
     /// [`from_rpc`](Self::from_rpc), so a benchmark can report tx count and gas

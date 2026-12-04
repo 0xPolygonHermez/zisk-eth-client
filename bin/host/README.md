@@ -66,8 +66,8 @@ host stateless-validator -i /path/to/input/folder --include gas-value_1M --inclu
 # Exclude blob tests
 host stateless-validator -i /path/to/input/folder --exclude blob
 
-# Use ethrex client
-host stateless-validator -c ethrex -i bin/guests/stateless-validator-reth/inputs
+# Use ethrex client (default inputs: inputs/stateless/)
+host stateless-validator -c ethrex
 
 # Use the ziskethone client on Sepolia inputs (host built with --features ziskethone)
 host stateless-validator -c ziskethone --chain sepolia -i /path/to/input/folder
@@ -92,8 +92,8 @@ When `-o/--output-folder` is set, one JSON file per input is written flat into t
 ```
 <output-folder>/
   metadata.log
-  mainnet_22767493_156_12_zec_reth.json
-  mainnet_22781920_84_7_zec_reth.json
+  mainnet_22767493_156_12_zec_stateless.json
+  mainnet_22781920_84_7_zec_stateless.json
   ...
 ```
 
@@ -101,7 +101,7 @@ Each result file contains:
 
 ```json
 {
-  "test_name": "mainnet_22767493_156_12_zec_reth",
+  "test_name": "mainnet_22767493_156_12_zec_stateless",
   "time": 1.234,
   "metrics": {
     "steps": 1000000,

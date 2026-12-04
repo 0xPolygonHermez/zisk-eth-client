@@ -186,11 +186,11 @@ impl ZiskClient {
         Ok(())
     }
 
-    fn validate_sources(&self, input_file: Option<&Path>, hints_file: Option<&Path>) -> Result<()> {
-        if input_file.is_some() && hints_file.is_some() {
+    fn validate_sources(&self, has_input: bool, hints_file: Option<&Path>) -> Result<()> {
+        if has_input && hints_file.is_some() {
             anyhow::bail!("provide either an input file or a hints file, not both");
         }
-        if input_file.is_none() && hints_file.is_none() {
+        if !has_input && hints_file.is_none() {
             anyhow::bail!("provide an input file or a hints file");
         }
         if hints_file.is_some() && !self.use_hints {
@@ -201,21 +201,18 @@ impl ZiskClient {
 
     /// Execute the program and return execution metrics.
     ///
-    /// Exactly one source drives the run: `input_file` (normal execution) or
+    /// Exactly one source drives the run: `input` (normal execution) or
     /// `hints_file` (run with pre-generated hints — the input is carried by the
     /// hints, so stdin is empty). Hints require the assembly executor and a setup
     /// done with hints.
     pub async fn execute(
         &self,
-        input_file: Option<&Path>,
+        input: Option<ZiskStdin>,
         hints_file: Option<&Path>,
     ) -> Result<ZiskExecutionMetrics> {
-        self.validate_sources(input_file, hints_file)?;
+        self.validate_sources(input.is_some(), hints_file)?;
 
-        let stdin = match input_file {
-            Some(file) => ZiskStdin::from_file(file).context("Failed to load input file")?,
-            None => ZiskStdin::new(),
-        };
+        let stdin = input.unwrap_or_default();
 
         let hints = match hints_file {
             Some(path) => Some(ZiskHints::from_file(path).context("Failed to load hints file")?),
@@ -254,15 +251,12 @@ impl ZiskClient {
     ///
     pub async fn verify_constraints(
         &self,
-        input_file: Option<&Path>,
+        input: Option<ZiskStdin>,
         hints_file: Option<&Path>,
     ) -> Result<ZiskExecutionMetrics> {
-        self.validate_sources(input_file, hints_file)?;
+        self.validate_sources(input.is_some(), hints_file)?;
 
-        let stdin = match input_file {
-            Some(file) => ZiskStdin::from_file(file).context("Failed to load input file")?,
-            None => ZiskStdin::new(),
-        };
+        let stdin = input.unwrap_or_default();
 
         let Backend::Full(client) = &self.backend else {
             anyhow::bail!("verify-constraints requires the full client, not execute-only");

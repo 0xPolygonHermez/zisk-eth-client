@@ -37,19 +37,19 @@ Logging level is controlled via `RUST_LOG` (default `info`).
 
 ```bash
 # Single input
-hints-gen path/to/mainnet_22767493_156_12_zec_reth.bin
+hints-gen path/to/mainnet_22767493_156_12_zec_stateless.bin
 
 # Multiple inputs
 hints-gen block1.bin block2.bin block3.bin
 
 # Whole folder, hints written to the default `reth-hints/`
-hints-gen -f reth-inputs/
+hints-gen -f stateless-inputs/
 
 # Whole folder, hints written to a custom directory
-hints-gen -f reth-inputs/ -o my-hints/
+hints-gen -f stateless-inputs/ -o my-hints/
 
 # Verbose logging
-RUST_LOG=debug hints-gen -f reth-inputs/
+RUST_LOG=debug hints-gen -f stateless-inputs/
 ```
 
 ## Input
@@ -61,10 +61,10 @@ RUST_LOG=debug hints-gen -f reth-inputs/
 For each input `foo.bin`, a `foo.hints` file is written to `<client>-hints/` (override with `-o`).
 
 ```
-reth-inputs/
-  mainnet_22767493_156_12_zec_reth.bin
+stateless-inputs/
+  mainnet_22767493_156_12_zec_stateless.bin
 reth-hints/
-  mainnet_22767493_156_12_zec_reth.hints   # generated
+  mainnet_22767493_156_12_zec_stateless.hints   # generated
 ```
 
 Per-block execution and total times are logged; when more than one block is processed, an average across the run is reported at the end. Blocks that fail are listed at the end and the process exits non-zero, but other blocks are still processed.

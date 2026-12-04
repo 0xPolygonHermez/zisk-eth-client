@@ -28,6 +28,7 @@ stateless-validator-common.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
+input-stateless.workspace = true
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = [

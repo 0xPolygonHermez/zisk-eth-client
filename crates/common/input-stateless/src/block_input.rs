@@ -27,9 +27,9 @@ use stateless_validator_common::{
             ExecutionWitness, ProtocolFork, MAX_BYTES_PER_CODE, MAX_BYTES_PER_HEADER,
             MAX_BYTES_PER_WITNESS_NODE, MAX_WITNESS_HEADERS,
         },
-        StatelessInput, StatelessValidationResult,
+        StatelessInput,
     },
-    HashTreeRoot as _, ProgressiveList, Sha2Hasher, SszEncode as _, SszList,
+    ProgressiveList, SszList,
 };
 
 pub use stateless_validator_common::guest::input::new_payload_request::{
@@ -50,8 +50,6 @@ pub struct BlockInput {
     pub tx_count: usize,
     /// `schema_id || SSZ(StatelessInput)`, what the guest reads.
     pub stateless_input_bytes: Vec<u8>,
-    /// Plain SSZ `StatelessValidationResult` the guest must write for a valid block.
-    pub stateless_output_bytes: Vec<u8>,
 }
 
 /// Activation timestamps of the forks that matter for the input schema.
@@ -175,15 +173,6 @@ pub fn build_block_input_for_fork(
         .with_context(|| format!("block {} payload", header.number))?;
     let witness = convert_witness(witness, header.number)?;
 
-    let new_payload_request_root = new_payload_request.hash_tree_root(&Sha2Hasher);
-    let stateless_output_bytes = StatelessValidationResult {
-        new_payload_request_root,
-        successful_validation: true,
-        chain_id,
-        schema_id: fork.schema_id(),
-    }
-    .to_ssz();
-
     let stateless_input_bytes = StatelessInput {
         new_payload_request,
         witness,
@@ -200,7 +189,6 @@ pub fn build_block_input_for_fork(
         gas_used: header.gas_used,
         tx_count: block.body.transactions.len(),
         stateless_input_bytes,
-        stateless_output_bytes,
     })
 }
 

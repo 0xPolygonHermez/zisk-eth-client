@@ -276,8 +276,10 @@ mod tests {
     use alloy_eips::eip7685::Requests;
 
     fn smoke_input() -> Vec<u8> {
-        let json: serde_json::Value =
-            serde_json::from_str(include_str!("../../guest/testdata/guest-smoke.json")).unwrap();
+        let json: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../clients/reth/guest/testdata/guest-smoke.json"
+        ))
+        .unwrap();
         let hex = json["statelessInputBytes"].as_str().unwrap();
         (2..hex.len())
             .step_by(2)

@@ -63,19 +63,16 @@ pub enum Action {
 pub enum GuestProgramCommand {
     /// Ethereum Stateless Validator
     StatelessValidator {
-        /// Input folder or file (mutually exclusive with --hints)
-        #[arg(
-            short,
-            long,
-            conflicts_with = "hints",
-            required_unless_present = "hints"
-        )]
+        /// Input folder or file (mutually exclusive with --hints). Default:
+        /// `inputs/<format>/` for the client's input format (e.g.
+        /// `inputs/stateless/` for reth and ethrex).
+        #[arg(short, long, conflicts_with = "hints")]
         input_folder: Option<PathBuf>,
 
         #[arg(long)]
         hints: Option<PathBuf>,
 
-        #[arg(long, requires = "input_folder", conflicts_with = "hints")]
+        #[arg(long, conflicts_with = "hints")]
         gen_hints: bool,
 
         #[arg(long, requires = "gen_hints")]

@@ -12,6 +12,7 @@ path = "src/lib.rs"
 # `ziskethone` an opt-in toggle rather than a no-op against input's own defaults
 # (mirrors the `host` crate's rationale).
 input = { path = "../input", default-features = false, features = ["cli", "reth", "ethrex"] }
+input-stateless.workspace = true
 
 alloy-primitives.workspace = true
 zisk-sdk.workspace = true

@@ -1,6 +1,6 @@
 use anyhow::Result;
 use clap::Parser;
-use std::{fs::File, io::Write};
+use std::{fs::File, io::Write, path::PathBuf};
 use tracing::info;
 use zisk_sdk::VerboseMode;
 
@@ -55,8 +55,15 @@ async fn main() -> Result<()> {
                 },
             };
 
+            // The client's shared input folder unless one is given.
+            let input_folder = input_folder.clone().or_else(|| {
+                hints.is_none().then(|| {
+                    PathBuf::from("inputs").join(input::create_client(*client).input_format())
+                })
+            });
+
             info!(" ELF Name: {}", elf.name());
-            if let Some(input_folder) = input_folder {
+            if let Some(input_folder) = &input_folder {
                 info!(" Input Folder: {}", input_folder.display());
             }
             if let Some(hints) = hints {
