@@ -12,6 +12,7 @@ zisk-eth-client/
 │   ├── guests/                          # zkVM guest programs (committed ELFs under elf/)
 │   │   ├── stateless-validator-reth/
 │   │   ├── stateless-validator-ethrex/  # ethrex guest v2
+│   │   ├── stateless-validator-nethermind/  # Nethermind's C# guest (prebuilt ELF)
 │   │   ├── stateless-validator-zesu/    # Consensys' zesu, Zig (prebuilt ELF)
 │   │   └── stateless-validator-ziskethone/
 │   ├── host/                            # Benchmark runner for guest programs
@@ -21,7 +22,7 @@ zisk-eth-client/
 │   ├── clients/<client>/{guest,input}/  # Per-client validation library and input generation
 │   ├── common/                          # Client-agnostic code (`input-core`, `input-stateless`, `stateless-builder`, `guest-common`)
 │   └── input/                           # Aggregator over the per-client input crates
-├── inputs/<format>/                     # Committed test inputs: `stateless/` (reth, ethrex, zesu), `zeg0/` (ziskethone)
+├── inputs/<format>/                     # Committed test inputs: `stateless/` (reth, ethrex, nethermind, zesu), `zeg0/` (ziskethone)
 ├── tools/                               # Offline input transcoders (see Tools)
 └── third_party/ziskethone                # C++ (evmone) guest, git submodule
 ```
@@ -73,7 +74,7 @@ The committed copy the host embeds is `elf/zec-reth.elf`; replace it after a reb
 ### Execute the Program in ZisK
 
 Some input files are available in `inputs/stateless/` for testing (the
-stateless input, read by reth, ethrex and zesu).
+stateless input, read by reth, ethrex, nethermind and zesu).
 
 Run the block validation:
 
@@ -139,7 +140,7 @@ host [EXECUTION_OPTIONS] stateless-validator -i <INPUT_FOLDER> [OPTIONS]
 | Option | Description | Default |
 |---|---|---|
 | `-i, --input-folder <PATH>` | Folder containing `.bin` inputs (required unless `--hints` is given) | — |
-| `-c, --client <CLIENT>` | Execution client: `reth`, `ethrex`, `zesu`, `ziskethone` (host built with `--features ziskethone`); `host list-clients` lists them | `reth` |
+| `-c, --client <CLIENT>` | Execution client: `reth`, `ethrex`, `nethermind`, `zesu`, `ziskethone` (host built with `--features ziskethone`); `host list-clients` lists them | `reth` |
 | `--chain <CHAIN>` | Chain of the inputs: `mainnet`, `sepolia`. Selects the ziskethone ELF (its chain is compile-time); the others read the chain from the input | `mainnet` |
 | `--include <PATTERN>` | Only process inputs whose name contains the pattern (repeatable) | — |
 | `--exclude <PATTERN>` | Skip inputs whose name contains the pattern (repeatable) | — |
@@ -160,7 +161,7 @@ host stateless-validator -i stateless-inputs/ --include eip4844
 
 ### input-gen
 
-Generates serialized `.bin` inputs from RPC or EEST fixtures (the stateless input for `reth`, `ethrex` and `zesu`; `zeg0` for `ziskethone`). Full options, support matrix, and output-naming details: see [bin/input-gen/README.md](bin/input-gen/README.md).
+Generates serialized `.bin` inputs from RPC or EEST fixtures (the stateless input for `reth`, `ethrex`, `nethermind` and `zesu`; `zeg0` for `ziskethone`). Full options, support matrix, and output-naming details: see [bin/input-gen/README.md](bin/input-gen/README.md).
 
 ### hints-gen
 
@@ -206,6 +207,7 @@ Then use the local binaries instead of the installed ones:
 |-----------|-------------|
 | [**stateless-validator-reth**](bin/guests/stateless-validator-reth/) | zkVM guest program that validates Ethereum blocks statelessly via reth |
 | [**stateless-validator-ethrex**](bin/guests/stateless-validator-ethrex/) | zkVM guest program running ethrex guest v2 (ethrex `crates/guest-program-v2`, by git rev) |
+| [**stateless-validator-nethermind**](bin/guests/stateless-validator-nethermind/) | Nethermind's stateless guest (C#, compiled with bflat), a prebuilt ELF rebuilt with `build-elf.sh`; LGPL-3.0. Reads the stateless input at a newer spec revision, converted by the host |
 | [**stateless-validator-zesu**](bin/guests/stateless-validator-zesu/) | Consensys' zesu (Zig), a prebuilt ELF rebuilt with `build-elf.sh`. Reads the stateless input with the Amsterdam containers for every fork, converted by the host |
 | [**host**](bin/host/) | Benchmark runner for executing/proving guest programs; also hosts shared input-gen / hints-gen libraries |
 | [**input-gen**](bin/input-gen/) | Generate inputs from RPC endpoints or EEST test fixtures (stateless input and zeg0) |

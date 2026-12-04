@@ -11,6 +11,9 @@
 use anyhow::Result;
 
 mod amsterdam_containers;
+mod current_fork_schema;
+
+pub use current_fork_schema::{AMSTERDAM_SCHEMA_ID, CURRENT_FORK_SCHEMA_ID};
 
 /// Size of the public output: request root (32) | valid (1) | chain id
 /// (u64 LE) | schema id (u16 LE).
@@ -23,6 +26,11 @@ pub enum Revision {
     /// the fork's own `NewPayloadRequest` shape. The revision inputs are built
     /// and committed in.
     ForkSchemas,
+    /// execution-specs `projects/zkevm`: `0x0001` for a block of the chain's
+    /// current fork and `0x1501` for Amsterdam. Before Amsterdam the
+    /// `ExecutionRequests` has the five Gloas lists, the builder ones empty.
+    /// Amsterdam inputs are the same as in [`Revision::ForkSchemas`].
+    CurrentForkSchema,
     /// One schema id per fork, as [`Revision::ForkSchemas`], but always the
     /// Amsterdam containers: before Amsterdam the payload also carries an
     /// empty `block_access_list` and a zero `slot_number`, and the
@@ -36,6 +44,7 @@ impl Revision {
     pub fn convert(self, input: &[u8]) -> Result<Vec<u8>> {
         match self {
             Self::ForkSchemas => Ok(input.to_vec()),
+            Self::CurrentForkSchema => current_fork_schema::convert(input),
             Self::AmsterdamContainers => amsterdam_containers::convert(input),
         }
     }
@@ -47,6 +56,7 @@ impl Revision {
     pub fn root_and_schema(self, input: &[u8]) -> Result<Option<([u8; 32], u16)>> {
         match self {
             Self::ForkSchemas => Ok(None),
+            Self::CurrentForkSchema => current_fork_schema::root_and_schema(input).map(Some),
             Self::AmsterdamContainers => amsterdam_containers::root_and_schema(input).map(Some),
         }
     }
