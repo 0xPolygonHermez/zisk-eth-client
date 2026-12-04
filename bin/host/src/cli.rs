@@ -97,6 +97,9 @@ pub enum GuestProgramCommand {
         exclude: Option<Vec<String>>,
     },
     // Add more guest programs here as needed
+    /// Print the clients this build has, one per line: `name format hints
+    /// prebuilt` (`hints`/`prebuilt` are `yes`/`no`). For CI scripts.
+    ListClients,
 }
 
 /// Chains with a ziskethone guest ELF.
@@ -110,6 +113,7 @@ impl GuestProgramCommand {
     pub fn display_name(&self) -> String {
         match self {
             Self::StatelessValidator { .. } => "Stateless Validator".to_string(),
+            Self::ListClients => "List clients".to_string(),
         }
     }
 }

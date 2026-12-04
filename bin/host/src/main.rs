@@ -16,6 +16,10 @@ use input::Client;
 #[tokio::main]
 async fn main() -> Result<()> {
     let cli = Cli::parse();
+    if let GuestProgramCommand::ListClients = cli.guest_program {
+        print!("{}", input::list_clients());
+        return Ok(());
+    }
     init_tracing(cli.verbose);
 
     // Write metadata to a separate file
@@ -53,6 +57,7 @@ async fn main() -> Result<()> {
                     Chain::Mainnet => ELF_ZISKETHONE,
                     Chain::Sepolia => ELF_ZISKETHONE_SEPOLIA,
                 },
+                Client::Prebuilt(guest) => guest.elf.clone(),
             };
 
             // The client's shared input folder unless one is given.
@@ -102,6 +107,7 @@ async fn main() -> Result<()> {
                 )
                 .await?;
         }
+        GuestProgramCommand::ListClients => unreachable!("handled before logging starts"),
     }
 
     Ok(())
@@ -165,6 +171,7 @@ fn write_metadata(cli: &Cli) -> Result<()> {
                 writeln!(file, "Exclude Patterns: {:?}", exclude)?;
             }
         }
+        GuestProgramCommand::ListClients => {}
     }
 
     Ok(())

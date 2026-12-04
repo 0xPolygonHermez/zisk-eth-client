@@ -3663,7 +3663,9 @@ dependencies = [
  "input-core",
  "input-ethrex",
  "input-reth",
+ "input-stateless",
  "input-ziskethone",
+ "zisk-sdk",
 ]
 
 [[package]]

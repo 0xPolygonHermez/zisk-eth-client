@@ -19,21 +19,15 @@ env:
   CARGO_NET_GIT_FETCH_WITH_CLI: "true"
   RUST_BACKTRACE: 1
   # ZISK_REF is resolved by the ./.github/actions/zisk-ref action.
-  # Clients exercised by the execute / verify-constraints loops. To add a client,
-  # append it here and add its <CLIENT>_TEST_BLOCKS below.
-  # `ziskethone` is a C++ (evmone) guest and `ethrex` takes no hints; the
-  # hints-mode execute loop skips both (see the Execute job).
-  CLIENTS: "reth ethrex ziskethone"
-  # Block inputs to test per client (graduated, less MGs to more MGs). All
-  # clients share the SAME block set for cross-client comparison; each block has
-  # a committed input under inputs/<format>/ (zeg0 for ziskethone, stateless
-  # for the others).
+  # The execute / verify-constraints loops run every client `host list-clients`
+  # prints; run-validation.sh skips the ones that take no hints in hints mode.
+  # Block inputs to test (graduated, less MGs to more MGs), the same for every
+  # client for cross-client comparison; each block has a committed input under
+  # inputs/<format>/ for every format.
   #   26235156  ~5.4M gas /  91 tx   (small)
   #   26235168 ~29.1M gas / 260 tx   (medium)
   #   26235159 ~57.7M gas / 532 tx   (large)
-  RETH_TEST_BLOCKS: "26235156 26235168 26235159"
-  ETHREX_TEST_BLOCKS: "26235156 26235168 26235159"
-  ZISKETHONE_TEST_BLOCKS: "26235156 26235168 26235159"
+  TEST_BLOCKS: "26235156 26235168 26235159"
 
 jobs:
   fmt:
@@ -182,21 +176,16 @@ jobs:
       - name: Execute (emulator)
         if: ${{ matrix.mode == 'standard' }}
         run: |
-          for client in $CLIENTS; do
+          for client in $(./target/release/host list-clients | cut -d' ' -f1); do
             echo "::group::execute $client (emulator)"
             bash tools/ci/run-validation.sh "$client" execute emulator
             echo "::endgroup::"
           done
 
-      # In hints mode, skip ziskethone (the C++ guest is not run under hints in
-      # CI) and ethrex (takes no hints). Standard mode runs all clients.
+      # In hints mode, run-validation.sh skips the clients that take no hints.
       - name: Execute (assembly)
         run: |
-          for client in $CLIENTS; do
-            if [ "${{ matrix.mode }}" = "hints" ] && { [ "$client" = "ziskethone" ] || [ "$client" = "ethrex" ]; }; then
-              echo "::notice::skipping $client in hints mode"
-              continue
-            fi
+          for client in $(./target/release/host list-clients | cut -d' ' -f1); do
             echo "::group::execute $client (assembly, ${{ matrix.mode }})"
             bash tools/ci/run-validation.sh "$client" execute assembly "${{ matrix.mode }}"
             echo "::endgroup::"
@@ -272,7 +261,7 @@ jobs:
 
       - name: Verify constraints (emulator)
         run: |
-          for client in $CLIENTS; do
+          for client in $(./target/release/host list-clients | cut -d' ' -f1); do
             echo "::group::verify-constraints $client (emulator)"
             EXTRA_FLAGS="--gpu --proving-key $HOME/.zisk/provingKey" \
               bash tools/ci/run-validation.sh "$client" verify-constraints emulator
@@ -281,7 +270,7 @@ jobs:
 
       - name: Verify constraints (assembly)
         run: |
-          for client in $CLIENTS; do
+          for client in $(./target/release/host list-clients | cut -d' ' -f1); do
             echo "::group::verify-constraints $client (assembly)"
             EXTRA_FLAGS="--gpu --proving-key $HOME/.zisk/provingKey" \
               bash tools/ci/run-validation.sh "$client" verify-constraints assembly

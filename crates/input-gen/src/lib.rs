@@ -10,6 +10,7 @@ mod provider;
 
 use client::create_client;
 pub use client::Client;
+pub use input::list_clients;
 use provider::{eest::EestProvider, rpc::RpcProvider, InputProvider};
 
 #[derive(Args, Debug, Clone)]
