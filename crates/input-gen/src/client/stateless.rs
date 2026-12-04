@@ -9,7 +9,16 @@ use crate::{common::StatelessFixture, provider::ProviderKind};
 
 /// Every stateless client writes the same inputs: RPC blocks, and EEST
 /// fixtures (which carry the stateless input verbatim).
+#[async_trait::async_trait]
 impl<G: StatelessGuest + 'static> InputGenClient for StatelessClient<G> {
+    async fn from_rpc(
+        &self,
+        config: &input::RpcConfig,
+        block_number: u64,
+    ) -> Result<(ZiskStdin, input::BlockStats)> {
+        stateless_builder::from_rpc(config, block_number).await
+    }
+
     fn supported_providers(&self) -> &'static [ProviderKind] {
         &[ProviderKind::Eest, ProviderKind::Rpc]
     }

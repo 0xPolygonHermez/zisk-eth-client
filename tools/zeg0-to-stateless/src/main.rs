@@ -22,7 +22,7 @@ use clap::Parser;
 use tracing::{info, warn};
 use tracing_subscriber::EnvFilter;
 
-use input_stateless::stdin_from_input;
+use stateless_builder::stdin_from_input;
 use stateless_validator_common::guest::StatelessInput;
 
 #[derive(Parser, Debug)]
