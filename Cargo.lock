@@ -3147,6 +3147,7 @@ dependencies = [
  "crypto",
  "evm",
  "primitives",
+ "serde_json",
  "ssz",
  "stateless 0.1.0 (git+https://github.com/lambdaclass/ethrex.git?rev=6084404684abbc1cf5f4a4671031c0cb1d7246ff)",
  "zisk-definitions",

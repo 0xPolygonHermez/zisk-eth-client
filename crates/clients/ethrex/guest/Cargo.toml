@@ -29,6 +29,9 @@ zisk-definitions = "1.5.0-alpha"
 # Same rev as the v2 `crypto` crate, for the zkvm-standards types and IO.
 zkvm-interface = { git = "https://github.com/eth-act/zkvm-standards", rev = "d1191c57b5c19c13e4ad3520adf08fa75bb8db4d" }
 
+[dev-dependencies]
+serde_json.workspace = true
+
 [features]
 # Upstream's per-component cost tags, which `ziskemu -X` reports. Such an ELF
 # measures, but cannot be proved.
