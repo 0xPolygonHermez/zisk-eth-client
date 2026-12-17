@@ -3162,6 +3162,7 @@ dependencies = [
  "alloy-consensus",
  "alloy-primitives",
  "guest-common",
+ "input-stateless",
  "revm",
  "serde_json",
  "stateless-validator-common",
@@ -3671,7 +3672,6 @@ name = "input-core"
 version = "0.15.0"
 dependencies = [
  "anyhow",
- "async-trait",
  "rayon",
  "tokio",
  "tracing",
@@ -3683,12 +3683,8 @@ dependencies = [
 name = "input-ethrex"
 version = "0.15.0"
 dependencies = [
- "anyhow",
- "async-trait",
  "guest-ethrex",
- "input-core",
- "input-reth",
- "zisk-sdk",
+ "input-stateless",
 ]
 
 [[package]]
@@ -3712,11 +3708,15 @@ dependencies = [
  "async-trait",
  "clap",
  "flate2",
+ "guest-common",
  "input",
+ "input-stateless",
  "rayon",
  "reqwest 0.12.28",
+ "rust-input-gen",
  "serde",
  "serde_json",
+ "stateless-builder",
  "tar",
  "tempfile",
  "tokio",
@@ -3730,32 +3730,19 @@ dependencies = [
 name = "input-reth"
 version = "0.15.0"
 dependencies = [
- "alloy-consensus",
- "alloy-eips",
- "alloy-genesis",
- "alloy-hardforks",
- "alloy-primitives",
- "alloy-provider",
- "alloy-rlp",
- "alloy-rpc-client",
- "alloy-rpc-types-debug",
- "alloy-rpc-types-engine",
- "alloy-rpc-types-eth",
- "alloy-transport-http",
  "anyhow",
- "async-trait",
- "guest-common",
  "guest-reth",
+ "input-stateless",
+]
+
+[[package]]
+name = "input-stateless"
+version = "0.15.0"
+dependencies = [
+ "anyhow",
  "input-core",
- "reth-chainspec",
- "reth-ethereum-primitives",
- "reth-evm-ethereum",
  "serde_json",
- "stateless 0.1.0 (git+https://github.com/agnusmor/stateless?rev=c42ae92851759fb65d95c40e92bfd9d668b5cbc6)",
  "stateless-validator-common",
- "tracing",
- "tries",
- "url",
  "zisk-sdk",
 ]
 
@@ -3763,14 +3750,9 @@ dependencies = [
 name = "input-ziskethone"
 version = "0.15.0"
 dependencies = [
- "anyhow",
- "async-trait",
- "guest-common",
  "guest-ziskethone",
  "input-core",
- "rust-input-gen",
  "tracing",
- "zisk-sdk",
  "ziskos",
 ]
 
@@ -6258,32 +6240,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "reth-to-ziskethone"
-version = "0.15.0"
-dependencies = [
- "alloy-consensus",
- "alloy-eips",
- "alloy-primitives",
- "alloy-rlp",
- "anyhow",
- "clap",
- "input-core",
- "input-reth",
- "reth-chainspec",
- "reth-ethereum-primitives",
- "reth-evm",
- "reth-evm-ethereum",
- "revm",
- "rust-input-gen",
- "stateless 0.1.0 (git+https://github.com/agnusmor/stateless?rev=c42ae92851759fb65d95c40e92bfd9d668b5cbc6)",
- "stateless-validator-common",
- "tracing",
- "tracing-subscriber",
- "tries",
- "zisk-sdk",
-]
-
-[[package]]
 name = "reth-trie-common"
 version = "2.5.2"
 source = "git+https://github.com/paradigmxyz/reth?rev=db702b511a9dfe5a80ef76685dd93652ffe37cc5#db702b511a9dfe5a80ef76685dd93652ffe37cc5"
@@ -7364,6 +7320,64 @@ dependencies = [
  "thiserror 2.0.21",
  "tries",
  "zkvm-interface 0.1.0 (git+https://github.com/eth-act/zkvm-standards?rev=282cd356c3a0498416bb0619f9c8a347ce9933fb)",
+]
+
+[[package]]
+name = "stateless-builder"
+version = "0.15.0"
+dependencies = [
+ "alloy-consensus",
+ "alloy-eips",
+ "alloy-genesis",
+ "alloy-hardforks",
+ "alloy-primitives",
+ "alloy-provider",
+ "alloy-rlp",
+ "alloy-rpc-client",
+ "alloy-rpc-types-debug",
+ "alloy-rpc-types-engine",
+ "alloy-rpc-types-eth",
+ "alloy-transport-http",
+ "anyhow",
+ "guest-common",
+ "input-core",
+ "input-stateless",
+ "reth-chainspec",
+ "reth-ethereum-primitives",
+ "reth-evm-ethereum",
+ "serde_json",
+ "stateless 0.1.0 (git+https://github.com/agnusmor/stateless?rev=c42ae92851759fb65d95c40e92bfd9d668b5cbc6)",
+ "stateless-validator-common",
+ "tracing",
+ "tries",
+ "url",
+ "zisk-sdk",
+]
+
+[[package]]
+name = "stateless-to-zeg0"
+version = "0.15.0"
+dependencies = [
+ "alloy-consensus",
+ "alloy-eips",
+ "alloy-primitives",
+ "alloy-rlp",
+ "anyhow",
+ "clap",
+ "input-core",
+ "reth-chainspec",
+ "reth-ethereum-primitives",
+ "reth-evm",
+ "reth-evm-ethereum",
+ "revm",
+ "rust-input-gen",
+ "stateless 0.1.0 (git+https://github.com/agnusmor/stateless?rev=c42ae92851759fb65d95c40e92bfd9d668b5cbc6)",
+ "stateless-builder",
+ "stateless-validator-common",
+ "tracing",
+ "tracing-subscriber",
+ "tries",
+ "zisk-sdk",
 ]
 
 [[package]]
@@ -8982,6 +8996,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "zeg0-to-stateless"
+version = "0.15.0"
+dependencies = [
+ "alloy-consensus",
+ "alloy-eips",
+ "alloy-primitives",
+ "alloy-provider",
+ "alloy-rlp",
+ "alloy-rpc-types-debug",
+ "anyhow",
+ "clap",
+ "input-core",
+ "stateless-builder",
+ "stateless-validator-common",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "zerocopy"
 version = "0.8.63"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9929,26 +9963,6 @@ dependencies = [
  "zisk-sm-mem-common",
  "zisk-transpiler-common",
  "ziskos",
-]
-
-[[package]]
-name = "ziskethone-to-reth"
-version = "0.15.0"
-dependencies = [
- "alloy-consensus",
- "alloy-eips",
- "alloy-primitives",
- "alloy-provider",
- "alloy-rlp",
- "alloy-rpc-types-debug",
- "anyhow",
- "clap",
- "input-core",
- "input-reth",
- "stateless-validator-common",
- "tokio",
- "tracing",
- "tracing-subscriber",
 ]
 
 [[package]]

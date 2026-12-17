@@ -1,14 +1,9 @@
 [package]
 name = "input-ethrex"
-description = "Stateless inputs for the ethrex guest v2 (the reth guest's inputs)"
+description = "The ethrex guest v2 on the stateless input"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-input-core.workspace = true
-input-reth.workspace = true
+input-stateless.workspace = true
 guest-ethrex.workspace = true
-zisk-sdk.workspace = true
-
-async-trait.workspace = true
-anyhow.workspace = true

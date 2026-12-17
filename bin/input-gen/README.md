@@ -20,8 +20,8 @@ input-gen [OPTIONS] <COMMAND>
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| `-c, --client <CLIENT>` | Execution client: `reth`, `ethrex` (writes reth's inputs) | `reth` |
-| `-o, --output <PATH>` | Output folder | `<client>-inputs` |
+| `-c, --client <CLIENT>` | Execution client: `reth`, `ethrex` (both write the stateless input) | `reth` |
+| `-o, --output <PATH>` | Output folder | `<format>-inputs` (e.g. `stateless-inputs`) |
 
 ### Commands
 
@@ -105,10 +105,10 @@ input-gen eest --include modexp
 Generated inputs are saved as `.bin` files with the naming convention:
 
 ```
-<chain>_<block>_<txs>_<mgas>_zec_<client>.bin
+<chain>_<block>_<txs>_<mgas>_zec_<format>.bin
 ```
 
-Example: `mainnet_22767493_156_12_zec_reth.bin`
+Example: `mainnet_22767493_156_12_zec_stateless.bin`
 
 - **chain**: Network name (`mainnet`, `sepolia`, `holesky`, `hoodi`; `unknown` for unrecognized chain IDs)
 - **block**: Block number

@@ -1,0 +1,14 @@
+[package]
+name = "input-stateless"
+description = "The execution-specs stateless input: its revisions, expected output and block facts, and the client for guests that read it"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+input-core.workspace = true
+zisk-sdk.workspace = true
+anyhow.workspace = true
+stateless-validator-common = { workspace = true, features = ["std"] }
+
+[dev-dependencies]
+serde_json.workspace = true

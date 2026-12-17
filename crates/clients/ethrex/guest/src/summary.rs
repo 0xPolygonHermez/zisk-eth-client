@@ -1,15 +1,12 @@
-//! The output this guest must produce, computed on the host.
+//! The request root this guest commits, computed on the host.
 //!
-//! Validity, chain id and schema id match the reth guest's output; the
-//! 32-byte request root may not: for schema 0x1401 (BPO2, current mainnet) the
-//! v2 merkleizes the `NewPayloadRequest` with an older eth-act shape. So the
-//! expected output is reth's (or an EEST fixture's) with this guest's root.
+//! Validity, chain id and schema id match every guest on the same revision;
+//! the 32-byte request root may not: for schema 0x1401 (BPO2, current mainnet)
+//! the v2 merkleizes the `NewPayloadRequest` with an older eth-act shape.
 
 use ethrex_guest_crypto as crypto;
 use ethrex_guest_ssz as ssz;
 use ethrex_guest_stateless as stateless;
-
-use crate::OUTPUT_SIZE;
 
 /// The `NewPayloadRequest` root this guest commits for `input`, or `None` when
 /// it cannot decode the input (it then outputs the all-zero sentinel).
@@ -22,19 +19,6 @@ pub fn request_root(input: &[u8]) -> Option<[u8; 32]> {
     };
     let input = ssz::decode_stateless_input_as(body, fork).ok()?;
     Some(ssz::new_payload_request_root(&input.new_payload_request, &crypto::HostCrypto).0)
-}
-
-/// `reference`, the output a spec-conformant guest (reth, or an EEST fixture)
-/// gives for `input`, with this guest's request root in place of the reference's.
-/// A reference that is the sentinel or not 43 bytes is returned unchanged.
-pub fn expected_output(input: &[u8], mut reference: Vec<u8>) -> Vec<u8> {
-    if reference.len() != OUTPUT_SIZE || reference.iter().all(|&byte| byte == 0) {
-        return reference;
-    }
-    if let Some(root) = request_root(input) {
-        reference[..32].copy_from_slice(&root);
-    }
-    reference
 }
 
 #[cfg(test)]
@@ -59,24 +43,25 @@ mod tests {
         (field("statelessInputBytes"), field("statelessOutputBytes"))
     }
 
-    /// Mainnet block 26235156 (schema 0x1401, BPO2) and reth's output for it.
-    fn mainnet_bpo2() -> (Vec<u8>, Vec<u8>) {
-        let dir = concat!(
+    /// Mainnet block 26235156 (schema 0x1401, BPO2).
+    fn mainnet_bpo2() -> Vec<u8> {
+        let framed = std::fs::read(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../../../bin/guests/stateless-validator-reth/inputs"
-        );
-        let framed = std::fs::read(format!("{dir}/mainnet_26235156_91_5_zec_reth.bin")).unwrap();
+            "/../../../../inputs/stateless/mainnet_26235156_91_5_zec_stateless.bin"
+        ))
+        .unwrap();
         // A ZiskStdin frame: a little-endian u64 length, then the bytes.
         let len = u64::from_le_bytes(framed[..8].try_into().unwrap()) as usize;
-        let reference =
-            std::fs::read(format!("{dir}/mainnet_26235156_91_5_zec_reth.output")).unwrap();
-        (framed[8..8 + len].to_vec(), reference)
+        framed[8..8 + len].to_vec()
     }
 
     /// The v2 ZisK ELF's output root for that block (`ziskemu`, ethrex 6084404): pins the 0x1401
     /// merkleization, which no spec fixture covers, against an upstream change.
     const MAINNET_BPO2_ROOT: &str =
         "9661a4e4cdf6b5f38de836fe3295d334fdc8bb6869b92e0addc027e573f99391";
+    /// The spec-conformant root of that block, which reth commits.
+    const MAINNET_BPO2_SPEC_ROOT: &str =
+        "b8b9cc1080c8d5cb975634ed78b8e635bfdb95e8e0c5407be24df2d7fcc4c9bd";
 
     #[test]
     fn amsterdam_root_matches_the_spec() {
@@ -87,12 +72,11 @@ mod tests {
 
     #[test]
     fn bpo2_root_matches_the_guest() {
-        let (input, reference) = mainnet_bpo2();
+        let input = mainnet_bpo2();
         assert_eq!(input[..2], [0x14, 0x01]);
         let root = request_root(&input).unwrap();
         assert_eq!(root[..], hex(MAINNET_BPO2_ROOT)[..]);
-        // This is the root that differs from the spec-conformant one reth commits.
-        assert_ne!(root[..], reference[..32]);
+        assert_ne!(root[..], hex(MAINNET_BPO2_SPEC_ROOT)[..]);
     }
 
     #[test]
@@ -110,31 +94,5 @@ mod tests {
             None
         );
         assert_eq!(request_root(&input[..input.len() / 2]), None);
-    }
-
-    #[test]
-    fn expected_output_swaps_in_the_root_only() {
-        let (input, reference) = mainnet_bpo2();
-        let expected = expected_output(&input, reference.clone());
-        assert_eq!(expected[..32], hex(MAINNET_BPO2_ROOT)[..]);
-        assert_eq!(expected[32..], reference[32..]);
-
-        // A failed validation still commits the root.
-        let mut failed = reference.clone();
-        failed[32] = 0;
-        let expected = expected_output(&input, failed.clone());
-        assert_eq!(expected[..32], hex(MAINNET_BPO2_ROOT)[..]);
-        assert_eq!(expected[32..], failed[32..]);
-    }
-
-    #[test]
-    fn expected_output_keeps_the_sentinel_and_malformed_references() {
-        let (input, reference) = mainnet_bpo2();
-        let sentinel = vec![0u8; OUTPUT_SIZE];
-        assert_eq!(expected_output(&input, sentinel.clone()), sentinel);
-        let short = reference[..OUTPUT_SIZE - 1].to_vec();
-        assert_eq!(expected_output(&input, short.clone()), short);
-        // An input it cannot decode leaves the reference's root.
-        assert_eq!(expected_output(&[0x11, 0x01], reference.clone()), reference);
     }
 }

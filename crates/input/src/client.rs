@@ -18,9 +18,9 @@ pub enum Client {
 pub fn create_client(client: Client) -> Box<dyn ExecutionClient> {
     match client {
         #[cfg(feature = "reth")]
-        Client::Reth => Box::new(input_reth::RethClient),
+        Client::Reth => Box::new(input_reth::RethClient::default()),
         #[cfg(feature = "ethrex")]
-        Client::Ethrex => Box::new(input_ethrex::EthrexClient),
+        Client::Ethrex => Box::new(input_ethrex::EthrexClient::default()),
         #[cfg(feature = "ziskethone")]
         Client::ZiskEthOne => Box::new(input_ziskethone::ZiskEthOneClient),
     }

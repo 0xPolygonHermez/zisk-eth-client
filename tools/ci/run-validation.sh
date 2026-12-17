@@ -31,10 +31,11 @@ client_blocks_var="$(echo "$client" | tr '[:lower:]' '[:upper:]')_TEST_BLOCKS"
 TEST_BLOCKS="${TEST_BLOCKS:-${!client_blocks_var:-}}"
 : "${TEST_BLOCKS:?set ${client_blocks_var} (or TEST_BLOCKS) to space-separated block numbers}"
 
-# ethrex reads the reth guest's inputs (same format), so it has none of its own.
-input_client="$client"
-[[ "$client" == "ethrex" ]] && input_client=reth
-input_folder="bin/guests/stateless-validator-${input_client}/inputs"
+# Inputs live by format (the host's default --input-folder): ziskethone reads
+# zeg0, every other client the stateless input.
+format=stateless
+[[ "$client" == "ziskethone" ]] && format=zeg0
+input_folder="inputs/${format}"
 
 case "$executor" in
   emulator) executor_flag=(--emulator) ;;
