@@ -12,6 +12,11 @@
 #
 # Needs Docker and git; no .NET or RISC-V toolchain on the host.
 #
+# Every input is pinned, but two builds are not byte-identical: about 20
+# 16-byte GUIDs in .rodata change from build to build. .text is the same, so
+# the guest behaves the same, but its program VK changes; rebuild only when the
+# sources do.
+#
 # Usage: build-elf.sh [--work-dir DIR]
 set -euo pipefail
 
@@ -20,6 +25,11 @@ NETHERMIND_REPO=https://github.com/NethermindEth/nethermind.git
 NETHERMIND_REF=072828074cb353401798252871860043ee75d321
 LIBZISKOS_REPO=https://github.com/nethermindeth/bflat-libziskos.git
 LIBZISKOS_REF=a59247c8b1b51bbbe52dfbee02fc1d2e7b2d0a64
+# The .NET SDK that builds the assemblies (11.0.100), by digest: the `11.0` tag
+# moves with every SDK patch release. Its line must be the one Nethermind's
+# global.json asks for, which the build checks.
+DOTNET_SDK_LINE=11.0
+DOTNET_SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:11.0@sha256:df45bb838cf806ad4436aac1bf2246187824dd6b87c7c6d08b35238a33a57112
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
@@ -51,14 +61,19 @@ RUNTIME="$LIBZISKOS/output"
 NETHERMIND="$WORK/nethermind"
 checkout "$NETHERMIND_REPO" "$NETHERMIND_REF" "$NETHERMIND"
 GUEST=src/Nethermind/Nethermind.Stateless.ZiskGuest
-# The .NET SDK line Nethermind's global.json asks for (e.g. 11.0).
+# The .NET SDK line Nethermind's global.json asks for (e.g. 11.0) must be the
+# pinned image's.
+# No NuGet audit: it checks the packages against advisories fetched at build
+# time, and Nethermind makes a warning an error, so an advisory published after
+# NETHERMIND_REF would stop the build. It changes no output.
 SDK=$(sed -n 's/.*"version": "\([0-9]*\.[0-9]*\)\..*/\1/p' "$NETHERMIND/global.json" | head -1)
 [[ -n "$SDK" ]] || { echo "error: no SDK version in Nethermind's global.json" >&2; exit 1; }
-DOTNET_SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:$SDK
+[[ "$SDK" == "$DOTNET_SDK_LINE" ]] || {
+  echo "error: Nethermind asks for .NET SDK $SDK; pin DOTNET_SDK_IMAGE to an sdk:$SDK digest in $0" >&2; exit 1; }
 docker run --rm -u "$(id -u):$(id -g)" \
   -e HOME=/tmp -e DOTNET_CLI_HOME=/src/.dotnet-home -e NUGET_PACKAGES=/src/.nuget -e DOTNET_CLI_TELEMETRY_OPTOUT=1 \
   -v "$NETHERMIND":/src -w /src "$DOTNET_SDK_IMAGE" \
-  dotnet build -c release -p:EnableZkEvm=true "$GUEST/Nethermind.Stateless.ZiskGuest.csproj"
+  dotnet build -c release -p:EnableZkEvm=true -p:NuGetAudit=false "$GUEST/Nethermind.Stateless.ZiskGuest.csproj"
 
 # 3. Link with Nethermind's own recipe (its bflat image, flags and checks),
 #    swapping only the runtime package for ours. bflat does not check the
