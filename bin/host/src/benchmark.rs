@@ -252,7 +252,8 @@ impl BenchmarkRunner {
 
     /// Check the guest's public output against what a correct run of this
     /// input must produce. The expected bytes come from a `.output` sidecar
-    /// next to the input (written by input-gen for EEST fixtures) or, failing
+    /// next to the input (written by input-gen for EEST fixtures, and adapted
+    /// by the client when its output differs from the spec's) or, failing
     /// that, from the client, which derives them from the input itself. A
     /// mismatch is a failed run: the guest reports an invalid block through
     /// its output, not by aborting.
@@ -268,10 +269,13 @@ impl BenchmarkRunner {
             return Ok(());
         };
         let sidecar = input_file.with_extension("output");
+        let stdin = ZiskStdin::from_file(input_file).context("Failed to load input file")?;
         let expected = if sidecar.is_file() {
-            fs::read(&sidecar).with_context(|| format!("reading {}", sidecar.display()))?
+            let reference =
+                fs::read(&sidecar).with_context(|| format!("reading {}", sidecar.display()))?;
+            self.native_client
+                .expected_output_from_reference(&stdin, reference)?
         } else {
-            let stdin = ZiskStdin::from_file(input_file).context("Failed to load input file")?;
             match self.native_client.expected_output(&stdin)? {
                 Some(expected) => expected,
                 None => {
