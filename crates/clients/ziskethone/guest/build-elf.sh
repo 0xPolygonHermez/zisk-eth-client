@@ -188,7 +188,7 @@ fi
 # CMAKE_CXX_COMPILER moves, so detect the move ourselves and start clean instead
 # of handing the user a cache error. Also covers future flag changes.
 STAMP_FILE="$BUILD_DIR/.zec-toolchain-stamp"
-STAMP_NOW="$(command -v riscv-none-elf-g++) $(riscv-none-elf-g++ -dumpversion) ZEG_ZISK_DMA=$ZEG_ZISK_DMA ZISK_MARCH=${ZISK_MARCH:-<toolchain.cmake default>}"
+STAMP_NOW="$(command -v riscv-none-elf-g++) $(riscv-none-elf-g++ -dumpversion) ZEG_ZISK_DMA=$ZEG_ZISK_DMA ZISK_MARCH=${ZISK_MARCH:-<toolchain.cmake default>} ZEG_CHAIN=$ZEG_CHAIN"
 if [ -f "$STAMP_FILE" ] && [ "$(cat "$STAMP_FILE")" != "$STAMP_NOW" ]; then
     echo "==> toolchain or flags changed since last configure; removing $BUILD_DIR"
     rm -rf "$BUILD_DIR"

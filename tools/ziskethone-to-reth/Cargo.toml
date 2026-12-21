@@ -4,23 +4,20 @@ description = "Transcode ziskethone ZEG0 inputs back into reth stateless-validat
 version.workspace = true
 edition.workspace = true
 
-# A workspace member: it produces reth types, so it needs guest-reth /
-# stateless-reth from the workspace.
+# A workspace member: this tool produces stateless inputs through input-reth
+# (tools/reth-to-ziskethone decodes them the other way, also through input-reth).
 
 [dependencies]
 input-core.workspace = true
 input-reth.workspace = true
-stateless-reth.workspace = true
-zisk-sdk.workspace = true
+stateless-validator-common = { workspace = true, features = ["std"] }
 
 alloy-consensus.workspace = true
 alloy-eips.workspace = true
 alloy-primitives.workspace = true
 alloy-provider.workspace = true
 alloy-rlp.workspace = true
-
-reth-chainspec.workspace = true
-reth-ethereum-primitives.workspace = true
+alloy-rpc-types-debug.workspace = true
 
 anyhow.workspace = true
 clap.workspace = true

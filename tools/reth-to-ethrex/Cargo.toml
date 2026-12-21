@@ -6,9 +6,11 @@ edition.workspace = true
 publish = false
 
 [dependencies]
+input-core.workspace = true
 input-reth.workspace = true
 guest-ethrex.workspace = true
 zisk-sdk.workspace = true
+stateless-validator-common = { workspace = true, features = ["std"] }
 
 alloy-rlp.workspace = true
 

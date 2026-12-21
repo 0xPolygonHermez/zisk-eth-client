@@ -15,11 +15,13 @@ members = [
     "tools/reth-to-ziskethone",
     "tools/ziskethone-to-reth",
 ]
-exclude = ["tools/migrate-inputs", "third_party/ziskethone/rust-input-gen"]
+exclude = [
+    "third_party/ziskethone/rust-input-gen",
+]
 resolver = "2"
 
 [workspace.package]
-version = "0.14.0"
+version = "0.15.0"
 edition = "2021"
 
 [workspace.dependencies]
@@ -34,45 +36,58 @@ input-reth = { path = "crates/clients/reth/input" }
 input-ziskethone = { path = "crates/clients/ziskethone/input" }
 rust-input-gen = { path = "third_party/ziskethone/rust-input-gen" }
 
-# zisk-sdk = { git = "https://github.com/0xPolygonHermez/zisk.git", branch = "pre-develop-1.4.0-alpha" }
-# zisk-zkvm-interface = { git = "https://github.com/0xPolygonHermez/zisk.git", branch = "pre-develop-1.4.0-alpha" }
-# ziskos = { git = "https://github.com/0xPolygonHermez/zisk.git", branch = "pre-develop-1.4.0-alpha" }
+# zisk-sdk = { git = "https://github.com/0xPolygonHermez/zisk.git", branch = "pre-develop-1.5.0-alpha" }
+# zisk-zkvm-interface = { git = "https://github.com/0xPolygonHermez/zisk.git", branch = "pre-develop-1.5.0-alpha" }
+# ziskos = { git = "https://github.com/0xPolygonHermez/zisk.git", branch = "pre-develop-1.5.0-alpha" }
 
 # crates.io dependencies
-zisk-sdk = "1.4.0-alpha"
-zisk-zkvm-interface = "1.4.0-alpha"
-ziskos = "1.4.0-alpha"
+zisk-sdk = "1.5.0-alpha"
+zisk-zkvm-interface = "1.5.0-alpha"
+ziskos = "1.5.0-alpha"
 
 # Local development
 # zisk-sdk = { path = "../zisk/sdk" }
 # zisk-zkvm-interface = { path = "../zisk/zkvm-interface" }
 # ziskos = { path = "../zisk/ziskos/entrypoint" }
 
-revm = { version = "38.0.0", default-features = false }
+revm = { version = "43.0.3", default-features = false }
 
 # types (for reth)
 alloy-rlp = "0.3"
-alloy-primitives = "1.5.6"
-alloy = "2.0.0"
-alloy-consensus = { version = "2.0.0", default-features = false }
-alloy-json-rpc = "2.0.0"
-alloy-provider = "2.0.0"
-alloy-rpc-client = "2.0.0"
-alloy-transport = "2.0.0"
-alloy-transport-http = { version = "2.0.0", features = ["reqwest"] }
-alloy-genesis = "2.0.0"
-alloy-eips = "2.0.0"
-alloy-rpc-types-eth = "2.0.0"
-alloy-rpc-types-debug = "2.0.0"
+alloy-primitives = "1.6.1"
+alloy = "2.5.0"
+alloy-consensus = { version = "2.5.0", default-features = false }
+alloy-json-rpc = "2.5.0"
+alloy-provider = "2.5.0"
+alloy-rpc-client = "2.5.0"
+alloy-transport = "2.5.0"
+alloy-transport-http = { version = "2.5.0", features = ["reqwest"] }
+alloy-genesis = "2.5.0"
+alloy-eips = "2.5.0"
+alloy-rpc-types-eth = "2.5.0"
+alloy-rpc-types-debug = "2.5.0"
+alloy-rpc-types-engine = "2.5.0"
 
-# reth
-reth-primitives-traits = { version = "0.3.0", default-features = false }
-reth-chainspec = { git = "https://github.com/paradigmxyz/reth", tag = "v2.1.0", default-features = false }
-reth-ethereum-primitives = { git = "https://github.com/paradigmxyz/reth", tag = "v2.1.0", default-features = false }
-reth-evm-ethereum = { git = "https://github.com/paradigmxyz/reth", tag = "v2.1.0", default-features = false }
-reth-rpc-api = { git = "https://github.com/paradigmxyz/reth", tag = "v2.1.0", default-features = false }
-stateless-reth = { git = "https://github.com/paradigmxyz/stateless", rev = "e5480e71a8031641ff471cad9dc482a7a14b32d5", package = "stateless" }
-stateless-reth-tries = { git = "https://github.com/paradigmxyz/stateless", rev = "e5480e71a8031641ff471cad9dc482a7a14b32d5", package = "tries" }
+# reth stateless validator (paradigmxyz/stateless). Temporarily on the fork
+# commit of https://github.com/paradigmxyz/stateless/pull/66 (per-chain deposit
+# contract); point back at upstream once it is merged. All reth-* crates enter the
+# graph through these two, pinned to the reth rev that stateless itself pins, so
+# the guest never sees two copies of reth. The input/output format is the
+# execution-specs one (tests-zkevm v21.0.7): schema-prefixed SSZ
+# `StatelessInput` in, plain SSZ `StatelessValidationResult` out.
+stateless-validator-reth = { git = "https://github.com/agnusmor/stateless", rev = "c42ae92851759fb65d95c40e92bfd9d668b5cbc6", default-features = false }
+stateless-validator-common = { git = "https://github.com/agnusmor/stateless", rev = "c42ae92851759fb65d95c40e92bfd9d668b5cbc6", default-features = false }
+# Fork activation timestamps per network, used to pick the input schema fork.
+alloy-hardforks = "0.4.9"
+# Host-side native block execution (offline input generation re-executes a
+# block to recover its EIP-7685 requests). Same stateless rev as the guest, and
+# the reth crates at the exact rev stateless pins, so the graph stays unified.
+stateless = { git = "https://github.com/agnusmor/stateless", rev = "c42ae92851759fb65d95c40e92bfd9d668b5cbc6", default-features = false }
+stateless-tries = { git = "https://github.com/agnusmor/stateless", rev = "c42ae92851759fb65d95c40e92bfd9d668b5cbc6", package = "tries", default-features = false }
+reth-chainspec = { git = "https://github.com/paradigmxyz/reth", rev = "db702b511a9dfe5a80ef76685dd93652ffe37cc5", default-features = false }
+reth-ethereum-primitives = { git = "https://github.com/paradigmxyz/reth", rev = "db702b511a9dfe5a80ef76685dd93652ffe37cc5", default-features = false }
+reth-evm-ethereum = { git = "https://github.com/paradigmxyz/reth", rev = "db702b511a9dfe5a80ef76685dd93652ffe37cc5", default-features = false }
+reth-evm = { git = "https://github.com/paradigmxyz/reth", rev = "db702b511a9dfe5a80ef76685dd93652ffe37cc5", default-features = false }
 
 # types (for ethrex)
 primitive-types = "0.13.1"
@@ -84,9 +99,6 @@ ethrex-common = { git = "https://github.com/lambdaclass/ethrex.git", tag = "v30.
 ethrex-rpc = { git = "https://github.com/lambdaclass/ethrex.git", tag = "v30.0.0" }
 ethrex-crypto = { git = "https://github.com/lambdaclass/ethrex.git", tag = "v30.0.0", default-features = false }
 stateless-ethrex = { git = "https://github.com/lambdaclass/ethrex.git", tag = "v30.0.0", default-features = false, package = "ethrex-guest-program" }
-
-# eth-act
-witness-generator = { git = "https://github.com/eth-act/zkevm-benchmark-workload.git", rev = "6786b2b9f002151e383e88cf2a693899ca73d169" }
 
 # common dependencies
 anyhow = "1.0"
@@ -116,6 +128,9 @@ walkdir = "2"
 jsonrpsee = { version = "0.26", features = ["http-client"] }
 http = "1.4.0"
 tempfile = "3"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "http2"] }
+flate2 = "1"
+tar = "0.4"
 rkyv = { version = "0.8.10", features = ["std", "unaligned"] }
 hex-literal = "0.4.1"
 
