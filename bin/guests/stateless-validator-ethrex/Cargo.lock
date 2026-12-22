@@ -1140,14 +1140,14 @@ dependencies = [
 
 [[package]]
 name = "guest-common"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "zisk-zkvm-interface",
 ]
 
 [[package]]
 name = "guest-ethrex"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "anyhow",
  "bincode",

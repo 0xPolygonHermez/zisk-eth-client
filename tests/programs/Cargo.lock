@@ -1855,14 +1855,14 @@ dependencies = [
 
 [[package]]
 name = "guest-common"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "zisk-zkvm-interface",
 ]
 
 [[package]]
 name = "guest-reth"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "alloy-consensus",
  "alloy-primitives",
