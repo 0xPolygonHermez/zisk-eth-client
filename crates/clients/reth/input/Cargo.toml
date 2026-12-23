@@ -7,4 +7,3 @@ edition.workspace = true
 [dependencies]
 input-stateless.workspace = true
 guest-reth.workspace = true
-anyhow.workspace = true

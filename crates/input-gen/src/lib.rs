@@ -9,6 +9,7 @@ mod processor;
 mod provider;
 
 pub use client::{create_client, Client, InputGenClient};
+pub use input::list_clients;
 use provider::{eest::EestProvider, rpc::RpcProvider, InputProvider};
 
 #[derive(Args, Debug, Clone)]
