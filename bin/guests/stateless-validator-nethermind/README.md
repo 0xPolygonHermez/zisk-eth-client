@@ -19,9 +19,9 @@ bin/guests/stateless-validator-nethermind/build-elf.sh
 ```
 
 Needs Docker and git. The script pins the Nethermind commit and the
-`bflat-libziskos` commit, and takes the ZisK commit from `Cargo.lock`.
-`bflat-libziskos-zisk-1.5.patch` moves the runtime to the ZisK 1.5 memory map,
-until Nethermind publishes a runtime for the repo's ZisK version.
+`bflat-libziskos` commit, and takes the ZisK commit from `Cargo.lock`. It builds
+the runtime from `bflat-libziskos`, which targets ZisK 1.5, until Nethermind
+publishes a runtime package for it.
 
 ## License
 
@@ -33,6 +33,5 @@ ZiskOS (MIT / Apache-2.0).
 
 Its corresponding source is the Nethermind commit pinned in `build-elf.sh`
 (https://github.com/NethermindEth/nethermind), the pinned `bflat-libziskos`
-commit (https://github.com/nethermindeth/bflat-libziskos) with the patch in
-this directory, and ZisK at the commit in `Cargo.lock`. `build-elf.sh`
+commit (https://github.com/nethermindeth/bflat-libziskos), and ZisK at the commit in `Cargo.lock`. `build-elf.sh`
 rebuilds the ELF from them, including relinking against a modified Nethermind.

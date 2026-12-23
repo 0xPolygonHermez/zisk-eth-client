@@ -4,10 +4,9 @@
 # ZisK version.
 #
 # Nethermind's published runtime package (Nethermind.ZiskOS.Runtime) targets
-# the ZisK version Nethermind uses. Until it matches ours, we build the runtime
-# from upstream bflat-libziskos plus bflat-libziskos-zisk-1.5.patch (the ZisK
-# memory map in the linker script and the bump-pointer address). Once
-# Nethermind ships a runtime for our ZisK version, drop the patch and link the
+# ZisK 1.4, the version Nethermind uses. We build the runtime instead from
+# upstream bflat-libziskos, which targets ZisK 1.5 (its memory map) since
+# 6421d6d. Once Nethermind ships a runtime for our ZisK version, link the
 # package Nethermind's Makefile pins.
 #
 # Needs Docker and git; no .NET or RISC-V toolchain on the host.
@@ -22,9 +21,9 @@ set -euo pipefail
 
 # Pins. Bump NETHERMIND_REF to take a new guest; ZISK_REF follows Cargo.lock.
 NETHERMIND_REPO=https://github.com/NethermindEth/nethermind.git
-NETHERMIND_REF=072828074cb353401798252871860043ee75d321
+NETHERMIND_REF=2a87c3411d1028087b0216afc47254c8717507c0
 LIBZISKOS_REPO=https://github.com/nethermindeth/bflat-libziskos.git
-LIBZISKOS_REF=a59247c8b1b51bbbe52dfbee02fc1d2e7b2d0a64
+LIBZISKOS_REF=7e54b28bbff501465ad046f67fab716de2ca89db
 # The .NET SDK that builds the assemblies (11.0.100), by digest: the `11.0` tag
 # moves with every SDK patch release. Its line must be the one Nethermind's
 # global.json asks for, which the build checks.
@@ -53,7 +52,6 @@ LIBZISKOS="$WORK/bflat-libziskos"
 # Its build runs Docker as root: clear what a previous run left the same way.
 [[ -d "$LIBZISKOS" ]] && docker run --rm -v "$LIBZISKOS":/w alpine:3.20 rm -rf /w/tmp /w/output
 checkout "$LIBZISKOS_REPO" "$LIBZISKOS_REF" "$LIBZISKOS"
-git -C "$LIBZISKOS" apply "$HERE/bflat-libziskos-zisk-1.5.patch"
 (cd "$LIBZISKOS" && ZISK_REF="$ZISK_REF" bash build/build.sh)
 RUNTIME="$LIBZISKOS/output"
 
