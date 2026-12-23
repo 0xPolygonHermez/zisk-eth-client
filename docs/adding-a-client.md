@@ -26,8 +26,8 @@ toolchain) and reads the stateless input. It is data, not code:
    },
    ```
    If the guest reads another revision of the input, add it to
-   `input_stateless::revision`: a variant, and a module that converts the
-   committed inputs and computes the root the guest commits.
+   `input_stateless::Revision`: a variant, and an arm in `convert` that builds
+   its `NewPayloadRequest`; the encoding and the root the guest commits follow.
 
 Nothing else: the host, input-gen and CI pick it up from the list. A client
 with code of its own (a native run, hints, another input format) follows the
