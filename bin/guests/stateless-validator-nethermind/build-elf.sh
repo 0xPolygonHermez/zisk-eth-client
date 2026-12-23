@@ -35,9 +35,8 @@ REPO="$(cd "$HERE/../../.." && pwd)"
 WORK="$REPO/target/nethermind-guest"
 [[ "${1:-}" == "--work-dir" ]] && WORK="$(mkdir -p "$2" && cd "$2" && pwd)"
 
-# The ziskos commit the workspace locks, e.g. `...#b37c63d1fd7b...`.
-ZISK_REF=$(grep -A2 '^name = "ziskos"$' "$REPO/Cargo.lock" | sed -n 's/^source = ".*#\([0-9a-f]\{40\}\)"$/\1/p')
-[[ -n "$ZISK_REF" ]] || { echo "error: no ziskos commit in Cargo.lock" >&2; exit 1; }
+# The ZisK commit of the version the workspace locks.
+ZISK_REF=$(bash "$REPO/tools/ci/zisk-ref.sh")
 echo "ZisK $ZISK_REF, Nethermind $NETHERMIND_REF, bflat-libziskos $LIBZISKOS_REF"
 
 checkout() { # repo ref dir

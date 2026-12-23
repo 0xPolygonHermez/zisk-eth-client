@@ -27,8 +27,8 @@ WORK="$REPO/target/zesu-guest"
 [[ "${1:-}" == "--work-dir" ]] && WORK="$(mkdir -p "$2" && cd "$2" && pwd)"
 mkdir -p "$WORK"
 
-ZISK_REF=$(grep -A2 '^name = "ziskos"$' "$REPO/Cargo.lock" | sed -n 's/^source = ".*#\([0-9a-f]\{40\}\)"$/\1/p')
-[[ -n "$ZISK_REF" ]] || { echo "error: no ziskos commit in Cargo.lock" >&2; exit 1; }
+# The ZisK commit of the version the workspace locks.
+ZISK_REF=$(bash "$REPO/tools/ci/zisk-ref.sh")
 echo "ZisK $ZISK_REF, zesu-zkvm $ZESU_ZKVM_REF, zesu $ZESU_REF, Zig $ZIG_VERSION"
 
 checkout() { # repo ref dir
