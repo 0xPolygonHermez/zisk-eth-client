@@ -28,7 +28,6 @@ guest-common = { path = "crates/common/guest-common" }
 guest-ethrex = { path = "crates/clients/ethrex/guest" }
 guest-reth = { path = "crates/clients/reth/guest" }
 guest-ziskethone = { path = "crates/clients/ziskethone/guest" }
-input = { path = "crates/input" }
 input-core = { path = "crates/common/input-core" }
 input-ethrex = { path = "crates/clients/ethrex/input" }
 input-stateless = { path = "crates/common/input-stateless" }
@@ -56,12 +55,9 @@ revm = { version = "43.0.3", default-features = false }
 # types (for reth)
 alloy-rlp = "0.3"
 alloy-primitives = "1.6.1"
-alloy = "2.5.0"
 alloy-consensus = { version = "2.5.0", default-features = false }
-alloy-json-rpc = "2.5.0"
 alloy-provider = "2.5.0"
 alloy-rpc-client = "2.5.0"
-alloy-transport = "2.5.0"
 alloy-transport-http = { version = "2.5.0", features = ["reqwest"] }
 alloy-genesis = "2.5.0"
 alloy-eips = "2.5.0"
@@ -105,23 +101,14 @@ ethrex-guest-evm = { git = "https://github.com/lambdaclass/ethrex.git", rev = "6
 libssz = "0.3.0"
 libssz-derive = "0.3.0"
 libssz-merkle = "0.3.0"
-libssz-types = "0.3.0"
 
 # common dependencies
 anyhow = "1.0"
 async-trait = "0.1"
-bincode = { version = "2.0", default-features = false, features = [
-  "serde",
-  "std",
-] }
 clap = { version = "4.5.7", features = ["derive", "env"] }
-dotenv = "0.15.0"
-eyre = "0.6.12"
-k256 = { version = "0.13.4" }
 tiny-keccak = { version = "2.0.0", features = ["keccak"] }
 rayon = "1.11.0"
 serde = "1.0"
-serde_with = "3.14"
 serde_json = "1.0"
 tokio = { version = "1.21", default-features = false, features = [
   "rt",
@@ -132,8 +119,6 @@ url = "2.3"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 walkdir = "2"
-jsonrpsee = { version = "0.26", features = ["http-client"] }
-http = "1.4.0"
 tempfile = "3"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "http2"] }
 flate2 = "1"
