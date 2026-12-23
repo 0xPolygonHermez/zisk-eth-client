@@ -67,6 +67,9 @@ build_guest_elf() {
 
 for client in reth ethrex ziskethone; do
   guest_dir="bin/guests/stateless-validator-${client}"
+  # ethrex reads the reth guest's inputs (same format).
+  input_dir="$guest_dir/inputs"
+  [[ "$client" == "ethrex" ]] && input_dir="bin/guests/stateless-validator-reth/inputs"
 
   echo "::group::Build ${client} guest ELF"
   # Tolerate failure: a client/guest that is new in this PR won't build on the
@@ -79,7 +82,7 @@ for client in reth ethrex ziskethone; do
   echo "::endgroup::"
 
   for block in ${CLIENT_BLOCKS[$client]}; do
-    input=$(ls "$guest_dir"/inputs/mainnet_"${block}"_*.bin 2>/dev/null | head -n1 || true)
+    input=$(ls "$input_dir"/mainnet_"${block}"_*.bin 2>/dev/null | head -n1 || true)
     if [[ -z "$input" || ! -f "$input" ]]; then
       echo "WARNING: no input file for ${client} block ${block}; skipping" >&2
       continue

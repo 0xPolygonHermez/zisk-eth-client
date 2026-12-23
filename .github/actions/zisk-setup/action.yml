@@ -10,6 +10,14 @@ runs:
     - name: Resolve ref, clone ZisK and install dependencies
       uses: ./.github/actions/zisk-deps
 
+    # Self-hosted runners keep $HOME between jobs. ZisK names its cached assembly
+    # binaries after the ELF hash only, so after a ZisK bump a guest whose ELF did
+    # not change would run the old binaries and panic when the trace is replayed.
+    # Remove this once ZisK keys the cache on its own version (zisk PR 1530).
+    - name: Clear the ZisK cache
+      shell: bash
+      run: rm -rf "$HOME/.zisk/cache"
+
     - name: Build ZisK (zisk build_zisk.sh)
       shell: bash
       working-directory: ${{ github.workspace }}/.zk-setup/tools/test-env

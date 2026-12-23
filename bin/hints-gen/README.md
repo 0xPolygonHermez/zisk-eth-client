@@ -27,7 +27,7 @@ hints-gen [OPTIONS] [INPUTS]...
 | `[INPUTS]...` | One or more `.bin` input files | — |
 | `-f, --inputs-folder <PATH>` | Directory of `.bin` input files (processed in sorted order) | — |
 | `-o, --output-dir <PATH>` | Output directory for `.hints` files | `<client>-hints/` (e.g. `reth-hints/`) |
-| `-c, --client <CLIENT>` | Execution client: `reth`, `ethrex` | `reth` |
+| `-c, --client <CLIENT>` | Execution client: `reth` (`ethrex` takes no hints) | `reth` |
 
 Either `[INPUTS]...` or `--inputs-folder` must be provided (they are mutually exclusive).
 
@@ -47,9 +47,6 @@ hints-gen -f reth-inputs/
 
 # Whole folder, hints written to a custom directory
 hints-gen -f reth-inputs/ -o my-hints/
-
-# Ethrex client
-hints-gen -c ethrex -f ethrex-inputs/
 
 # Verbose logging
 RUST_LOG=debug hints-gen -f reth-inputs/
