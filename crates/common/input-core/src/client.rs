@@ -106,10 +106,9 @@ pub trait ExecutionClient: Send + Sync {
         Ok(stdin)
     }
 
-    /// Decode the block-level stats out of an input built by
-    /// [`from_rpc`](Self::from_rpc), so a benchmark can report tx count and gas
-    /// without the guest reporting them back. `None` for clients whose input
-    /// format the host cannot decode.
+    /// Decode the block-level stats out of an input, so a benchmark can report
+    /// tx count and gas without the guest reporting them back. `None` for
+    /// clients whose input format the host cannot decode.
     fn input_stats(&self, _stdin: &ZiskStdin) -> Result<Option<InputStats>> {
         Ok(None)
     }

@@ -39,7 +39,7 @@ host stateless-validator [OPTIONS]
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| `-i, --input-folder <PATH>` | Input folder | Required unless `--hints` is given |
+| `-i, --input-folder <PATH>` | Input folder (not with `--hints`) | `inputs/<format>/` for the client's input format |
 | `-c, --client <CLIENT>` | Execution client: `reth`, `ethrex`, `ziskethone` (host built with `--features ziskethone`) | `reth` |
 | `--chain <CHAIN>` | Chain of the inputs: `mainnet`, `sepolia`. Selects the ziskethone ELF (its chain is compile-time); reth and ethrex read the chain from the input | `mainnet` |
 | `--include <PATTERN>` | Include only tests matching pattern (repeatable) | None |

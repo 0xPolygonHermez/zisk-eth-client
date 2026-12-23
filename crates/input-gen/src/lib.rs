@@ -8,8 +8,7 @@ mod common;
 mod processor;
 mod provider;
 
-use client::create_client;
-pub use client::Client;
+pub use client::{create_client, Client, InputGenClient};
 use provider::{eest::EestProvider, rpc::RpcProvider, InputProvider};
 
 #[derive(Args, Debug, Clone)]

@@ -137,7 +137,7 @@ host [EXECUTION_OPTIONS] stateless-validator -i <INPUT_FOLDER> [OPTIONS]
 
 | Option | Description | Default |
 |---|---|---|
-| `-i, --input-folder <PATH>` | Folder containing `.bin` inputs (required unless `--hints` is given) | — |
+| `-i, --input-folder <PATH>` | Folder containing `.bin` inputs (not with `--hints`) | `inputs/<format>/` |
 | `-c, --client <CLIENT>` | Execution client: `reth`, `ethrex`, `ziskethone` (host built with `--features ziskethone`) | `reth` |
 | `--chain <CHAIN>` | Chain of the inputs: `mainnet`, `sepolia`. Selects the ziskethone ELF (its chain is compile-time); reth and ethrex read the chain from the input | `mainnet` |
 | `--include <PATTERN>` | Only process inputs whose name contains the pattern (repeatable) | — |
