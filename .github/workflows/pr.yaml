@@ -24,10 +24,10 @@ env:
   # `ziskethone` is a C++ (evmone) guest and `ethrex` takes no hints; the
   # hints-mode execute loop skips both (see the Execute job).
   CLIENTS: "reth ethrex ziskethone"
-  # Block inputs to test per client (graduated, less MGs to more MGs). All three
+  # Block inputs to test per client (graduated, less MGs to more MGs). All
   # clients share the SAME block set for cross-client comparison; each block has
-  # a committed input under bin/guests/stateless-validator-<client>/inputs/
-  # (ethrex reads reth's).
+  # a committed input under inputs/<format>/ (zeg0 for ziskethone, stateless
+  # for the others).
   #   26235156  ~5.4M gas /  91 tx   (small)
   #   26235168 ~29.1M gas / 260 tx   (medium)
   #   26235159 ~57.7M gas / 532 tx   (large)

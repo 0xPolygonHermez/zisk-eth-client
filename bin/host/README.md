@@ -39,7 +39,7 @@ host stateless-validator [OPTIONS]
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| `-i, --input-folder <PATH>` | Input folder | Required unless `--hints` is given |
+| `-i, --input-folder <PATH>` | Input folder (not with `--hints`) | `inputs/<format>/` for the client's input format |
 | `-c, --client <CLIENT>` | Execution client: `reth`, `ethrex`, `ziskethone` (host built with `--features ziskethone`) | `reth` |
 | `--chain <CHAIN>` | Chain of the inputs: `mainnet`, `sepolia`. Selects the ziskethone ELF (its chain is compile-time); reth and ethrex read the chain from the input | `mainnet` |
 | `--include <PATTERN>` | Include only tests matching pattern (repeatable) | None |
@@ -66,8 +66,8 @@ host stateless-validator -i /path/to/input/folder --include gas-value_1M --inclu
 # Exclude blob tests
 host stateless-validator -i /path/to/input/folder --exclude blob
 
-# Use ethrex client
-host stateless-validator -c ethrex -i bin/guests/stateless-validator-reth/inputs
+# Use ethrex client (default inputs: inputs/stateless/)
+host stateless-validator -c ethrex
 
 # Use the ziskethone client on Sepolia inputs (host built with --features ziskethone)
 host stateless-validator -c ziskethone --chain sepolia -i /path/to/input/folder
@@ -92,8 +92,8 @@ When `-o/--output-folder` is set, one JSON file per input is written flat into t
 ```
 <output-folder>/
   metadata.log
-  mainnet_22767493_156_12_zec_reth.json
-  mainnet_22781920_84_7_zec_reth.json
+  mainnet_22767493_156_12_zec_stateless.json
+  mainnet_22781920_84_7_zec_stateless.json
   ...
 ```
 
@@ -101,7 +101,7 @@ Each result file contains:
 
 ```json
 {
-  "test_name": "mainnet_22767493_156_12_zec_reth",
+  "test_name": "mainnet_22767493_156_12_zec_stateless",
   "time": 1.234,
   "metrics": {
     "steps": 1000000,
