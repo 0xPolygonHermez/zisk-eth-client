@@ -51,13 +51,14 @@ impl<G: StatelessGuest> StatelessClient<G> {
             return Ok(reference);
         }
         let buf = stdin.read_data();
-        let revision = self.0.revision();
-        let input = revision.convert(first_frame(&buf)?)?;
-        if let Some((root, schema_id)) = revision.root_and_schema(&input)? {
-            reference[..32].copy_from_slice(&root);
-            reference[41..].copy_from_slice(&schema_id.to_le_bytes());
+        let input = first_frame(&buf)?;
+        let converted = self.0.revision().convert(input)?;
+        if let Some(converted) = &converted {
+            reference[..32].copy_from_slice(&converted.request_root);
+            reference[41..].copy_from_slice(&converted.schema_id.to_le_bytes());
         }
-        if let Some(root) = self.0.request_root(&input) {
+        let input = converted.as_ref().map_or(input, |c| &c.input);
+        if let Some(root) = self.0.request_root(input) {
             reference[..32].copy_from_slice(&root);
         }
         Ok(reference)
@@ -82,13 +83,12 @@ impl<G: StatelessGuest> ExecutionClient for StatelessClient<G> {
     }
 
     fn guest_stdin(&self, stdin: ZiskStdin) -> Result<ZiskStdin> {
-        if self.0.revision() == Revision::ForkSchemas {
-            return Ok(stdin);
-        }
         let buf = stdin.read_data();
-        let input = self.0.revision().convert(first_frame(&buf)?)?;
+        let Some(converted) = self.0.revision().convert(first_frame(&buf)?)? else {
+            return Ok(stdin);
+        };
         let stdin = ZiskStdin::new();
-        stdin.write_slice(&input);
+        stdin.write_slice(&converted.input);
         Ok(stdin)
     }
 

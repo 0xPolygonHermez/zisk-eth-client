@@ -3175,7 +3175,6 @@ dependencies = [
 name = "guest-ziskethone"
 version = "0.16.0"
 dependencies = [
- "blake3",
  "cmake",
  "zisk-sdk",
 ]
@@ -3664,7 +3663,9 @@ dependencies = [
  "input-core",
  "input-ethrex",
  "input-reth",
+ "input-stateless",
  "input-ziskethone",
+ "zisk-sdk",
 ]
 
 [[package]]
@@ -3730,7 +3731,6 @@ dependencies = [
 name = "input-reth"
 version = "0.16.0"
 dependencies = [
- "anyhow",
  "guest-reth",
  "input-stateless",
 ]
@@ -3741,6 +3741,9 @@ version = "0.16.0"
 dependencies = [
  "anyhow",
  "input-core",
+ "libssz",
+ "libssz-derive",
+ "libssz-merkle",
  "serde_json",
  "stateless-validator-common",
  "zisk-sdk",

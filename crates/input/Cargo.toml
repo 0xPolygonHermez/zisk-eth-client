@@ -1,11 +1,13 @@
 [package]
 name = "input"
-description = ""
+description = "The execution clients: the Client registry over the per-client crates and the prebuilt-ELF clients"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
 input-core.workspace = true
+input-stateless.workspace = true
+zisk-sdk.workspace = true
 input-reth = { workspace = true, optional = true }
 input-ethrex = { workspace = true, optional = true }
 # No C++ by default; the native FFI is opt-in via `ziskethone-native-ffi`.

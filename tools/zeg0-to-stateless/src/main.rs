@@ -6,8 +6,6 @@
 //! node. That is the point: `input-gen rpc` needs `debug_executionWitness`,
 //! which requires an archive node, so it fails for exactly the old blocks this
 //! tool handles.
-//!
-//! See `docs/superpowers/specs/2026-07-30-ziskethone-to-reth-design.md`.
 
 mod assemble;
 mod zeg0;

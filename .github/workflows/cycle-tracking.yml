@@ -22,12 +22,10 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   CARGO_NET_GIT_FETCH_WITH_CLI: "true"
-  # Block inputs to test per client (from less MGs to more MGs). All clients use
-  # the SAME blocks so the report can compare them against each other (reth is
-  # the cross-client baseline). Every client must have an input file for each.
-  RETH_TEST_BLOCKS: "26235159 26235168 26235156"
-  ETHREX_TEST_BLOCKS: "26235159 26235168 26235156"
-  ZISKETHONE_TEST_BLOCKS: "26235159 26235168 26235156"
+  # Block inputs to test (from less MGs to more MGs), the same for every client
+  # so the report can compare them against each other (reth is the cross-client
+  # baseline). Every input format must have an input file for each.
+  TEST_BLOCKS: "26235159 26235168 26235156"
 
 jobs:
   cycle-tracking:
